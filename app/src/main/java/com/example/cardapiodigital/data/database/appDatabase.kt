@@ -4,20 +4,24 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.cardapiodigital.data.dao.BebidaDao
 import com.example.cardapiodigital.data.dao.CardapioBebidaDao
 import com.example.cardapiodigital.data.dao.CardapioDao
 import com.example.cardapiodigital.data.entity.BebidaEntity
-import com.example.cardapiodigital.data.entity.CardapioBebidaEntity
+import com.example.cardapiodigital.data.entity.CardapioBebidaExclusaoEntity
+import com.example.cardapiodigital.data.entity.CardapioCategoriaEntity
 import com.example.cardapiodigital.data.entity.CardapioEntity
 
 @Database(
     entities = [
         BebidaEntity::class,
         CardapioEntity::class,
-        CardapioBebidaEntity::class
+        CardapioCategoriaEntity::class,
+        CardapioBebidaExclusaoEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,20 +37,87 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
-        fun getDatabase(
-            context: Context
-        ): AppDatabase {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE bebidas ADD COLUMN categoria TEXT NOT NULL DEFAULT 'DRINKS_ESPECIAIS'"
+                )
 
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS cardapio_categorias (
+                        cardapioId INTEGER NOT NULL,
+                        categoria TEXT NOT NULL,
+                        ordem INTEGER NOT NULL,
+                        PRIMARY KEY(cardapioId, categoria),
+                        FOREIGN KEY(cardapioId) REFERENCES cardapios(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_cardapio_categorias_cardapioId ON cardapio_categorias(cardapioId)"
+                )
+
+                db.execSQL(
+                    """
+                    INSERT INTO cardapio_categorias(cardapioId, categoria, ordem)
+                    SELECT DISTINCT cardapioId, 'DRINKS_ESPECIAIS', 0
+                    FROM cardapio_bebidas
+                    """.trimIndent()
+                )
+
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS cardapio_bebida_exclusoes (
+                        cardapioId INTEGER NOT NULL,
+                        bebidaId INTEGER NOT NULL,
+                        PRIMARY KEY(cardapioId, bebidaId),
+                        FOREIGN KEY(cardapioId) REFERENCES cardapios(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(bebidaId) REFERENCES bebidas(id)
+                            ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_cardapio_bebida_exclusoes_cardapioId ON cardapio_bebida_exclusoes(cardapioId)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_cardapio_bebida_exclusoes_bebidaId ON cardapio_bebida_exclusoes(bebidaId)"
+                )
+
+                db.execSQL(
+                    """
+                    INSERT INTO cardapio_bebida_exclusoes(cardapioId, bebidaId)
+                    SELECT cc.cardapioId, b.id
+                    FROM cardapio_categorias cc
+                    CROSS JOIN bebidas b
+                    WHERE cc.categoria = 'DRINKS_ESPECIAIS'
+                      AND NOT EXISTS (
+                          SELECT 1
+                          FROM cardapio_bebidas cb
+                          WHERE cb.cardapioId = cc.cardapioId
+                            AND cb.bebidaId = b.id
+                      )
+                    """.trimIndent()
+                )
+
+                db.execSQL("DROP TABLE cardapio_bebidas")
+            }
+        }
+
+        fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
-
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
                     "cardapio_database"
-                ).build()
+                )
+                    .addMigrations(MIGRATION_1_2)
+                    .build()
 
                 INSTANCE = instance
-
                 instance
             }
         }

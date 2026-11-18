@@ -27,19 +27,27 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +63,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.cardapiodigital.data.entity.BebidaEntity
+import com.example.cardapiodigital.data.entity.CategoriaBebida
+import com.example.cardapiodigital.ui.theme.AppBlack
+import com.example.cardapiodigital.ui.theme.AppGold
+import com.example.cardapiodigital.ui.theme.AppGoldSoft
+import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
+import com.example.cardapiodigital.ui.theme.AppSurface
+import com.example.cardapiodigital.ui.theme.AppSurfaceVariant
+import com.example.cardapiodigital.ui.theme.AppWhite
+import com.example.cardapiodigital.ui.theme.AppWindowSize
+import com.example.cardapiodigital.ui.theme.appPagePadding
+import com.example.cardapiodigital.ui.theme.appWindowSize
 import com.example.cardapiodigital.viewmodel.CardapioViewModel
 import java.io.File
 
@@ -68,23 +87,12 @@ import java.io.File
  * Portanto o painel administrativo continua intacto.
  */
 
-private val PretoPrincipal =
-    Color(0xFF050505)
-
-private val PretoCard =
-    Color(0xFF111111)
-
-private val PretoSecundario =
-    Color(0xFF191919)
-
-private val Branco =
-    Color(0xFFFFFFFF)
-
-private val Dourado =
-    Color(0xFFC6A15B)
-
-private val DouradoSuave =
-    Color(0xFF9F8145)
+private val PretoPrincipal = AppBlack
+private val PretoCard = AppSurface
+private val PretoSecundario = AppSurfaceVariant
+private val Branco = AppWhite
+private val Dourado = AppGold
+private val DouradoSuave = AppGoldSoft
 
 
 @Composable
@@ -104,42 +112,27 @@ fun CardapioPublicoScreen(
         .bebidasCardapioAtivo
         .collectAsStateWithLifecycle()
 
-    var bebidaSelecionada by remember {
-        mutableStateOf<BebidaEntity?>(null)
+    var bebidaSelecionadaId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
 
+    val bebidaSelecionada =
+        bebidas.firstOrNull { it.id == bebidaSelecionadaId }
 
     BackHandler(
-        enabled =
-            bebidaSelecionada != null
+        enabled = bebidaSelecionadaId != null
     ) {
-        bebidaSelecionada = null
+        bebidaSelecionadaId = null
     }
 
-
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                PretoPrincipal
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
-
-        /*
-         * Quantidade de colunas conforme
-         * o espaço disponível no tablet.
-         */
-        val quantidadeColunas =
+        val espacamentoHorizontal =
             when {
-
-                maxWidth >= 1200.dp ->
-                    4
-
-                maxWidth >= 840.dp ->
-                    3
-
-                else ->
-                    2
+                maxWidth >= 1200.dp -> 48.dp
+                maxWidth >= 720.dp -> 32.dp
+                else -> 20.dp
             }
 
 
@@ -269,18 +262,21 @@ fun CardapioPublicoScreen(
                         else -> {
 
                             LazyVerticalGrid(
-                                columns =
-                                    GridCells.Fixed(
-                                        quantidadeColunas
-                                    ),
+                                columns = GridCells.Adaptive(minSize = 260.dp),
 
-                                modifier =
-                                    Modifier.fillMaxSize(),
+                                modifier = Modifier
+                                    .widthIn(max = AppMaxContentWidth)
+                                    .fillMaxSize()
+                                    .align(Alignment.CenterHorizontally),
 
                                 contentPadding =
                                     PaddingValues(
-                                        start = 42.dp,
-                                        end = 42.dp,
+                                        start =
+                                            espacamentoHorizontal,
+
+                                        end =
+                                            espacamentoHorizontal,
+
                                         top = 18.dp,
                                         bottom = 48.dp
                                     ),
@@ -296,23 +292,48 @@ fun CardapioPublicoScreen(
                                     )
                             ) {
 
-                                items(
-                                    items = bebidas,
-
-                                    key = { bebida ->
-                                        bebida.id
+                                CategoriaBebida.entries.forEach { categoria ->
+                                    val bebidasDaCategoria = bebidas.filter {
+                                        it.categoria == categoria.name
                                     }
-                                ) { bebida ->
 
-                                    BebidaCard(
-                                        bebida = bebida,
-
-                                        onClick = {
-                                            if (bebidaSelecionada == null) {
-                                                bebidaSelecionada = bebida
+                                    if (bebidasDaCategoria.isNotEmpty()) {
+                                        item(
+                                            key = "categoria_${categoria.name}",
+                                            span = { GridItemSpan(maxLineSpan) }
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
+                                            ) {
+                                                Box(
+                                                    Modifier
+                                                        .size(width = 28.dp, height = 2.dp)
+                                                        .background(Dourado)
+                                                )
+                                                Text(
+                                                    text = categoria.titulo,
+                                                    color = Dourado,
+                                                    style = MaterialTheme.typography.headlineMedium
+                                                )
                                             }
                                         }
-                                    )
+
+                                        items(
+                                            items = bebidasDaCategoria,
+                                            key = { bebida -> bebida.id }
+                                        ) { bebida ->
+                                            BebidaCard(
+                                                bebida = bebida,
+                                                onClick = {
+                                                    if (bebidaSelecionadaId == null) {
+                                                        bebidaSelecionadaId = bebida.id
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -325,7 +346,7 @@ fun CardapioPublicoScreen(
                     bebida = bebidaEmDetalhe,
 
                     onVoltar = {
-                        bebidaSelecionada = null
+                        bebidaSelecionadaId = null
                     }
                 )
             }
@@ -341,172 +362,92 @@ private fun CardapioHeader(
     onVoltarMenu: () -> Unit,
     onAbrirAdministracao: () -> Unit
 ) {
-
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                PretoPrincipal
-            )
-            .padding(
-                start = 44.dp,
-                end = 44.dp,
-                top = 36.dp,
-                bottom = 22.dp
-            )
+            .background(PretoPrincipal)
     ) {
+        val windowSize = appWindowSize(maxWidth)
+        val compact = windowSize == AppWindowSize.Compact
 
-        /*
-         * TOPO
-         */
-        Row(
-            modifier =
-                Modifier.fillMaxWidth(),
-
-            verticalAlignment =
-                Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .widthIn(max = AppMaxContentWidth)
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .padding(
+                    horizontal = appPagePadding(maxWidth),
+                    vertical = if (compact) 20.dp else 30.dp
+                ),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-
-            Column(
-                modifier =
-                    Modifier.weight(1f)
-            ) {
-
-                Text(
-                    text = "MENU DE BEBIDAS",
-
-                    fontSize = 12.sp,
-
-                    letterSpacing = 2.4.sp,
-
-                    fontWeight =
-                        FontWeight.Medium,
-
-                    color =
-                        Dourado
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            12.dp
-                        )
-                )
-
-
-                Text(
-                    text =
-                        nomeCardapio,
-
-                    fontSize = 40.sp,
-
-                    lineHeight = 46.sp,
-
-                    fontWeight =
-                        FontWeight.Bold,
-
-                    color =
-                        Dourado
-                )
-
-
-                if (
-                    descricao
-                        .isNotBlank()
+            if (compact) {
+                TituloCardapio(nomeCardapio, descricao)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AcaoCardapioHeader("Menu", onVoltarMenu)
+                    AcaoCardapioHeader("Administrar", onAbrirAdministracao)
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                8.dp
-                            )
+                    TituloCardapio(
+                        nomeCardapio = nomeCardapio,
+                        descricao = descricao,
+                        modifier = Modifier.weight(1f)
                     )
-
-
-                    Text(
-                        text =
-                            descricao,
-
-                        fontSize = 16.sp,
-
-                        lineHeight = 23.sp,
-
-                        color = Branco
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AcaoCardapioHeader("Menu", onVoltarMenu)
+                        AcaoCardapioHeader("Administrar", onAbrirAdministracao)
+                    }
                 }
             }
 
-
             Row(
-                horizontalArrangement =
-                    Arrangement.spacedBy(10.dp),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
-                AcaoCardapioHeader(
-                    texto = "← MENU",
-                    onClick = onVoltarMenu
-                )
-
-
-                AcaoCardapioHeader(
-                    texto = "ADMIN",
-                    onClick = onAbrirAdministracao
-                )
+                Box(Modifier.height(2.dp).weight(0.18f).background(Dourado))
+                Box(Modifier.height(1.dp).weight(0.82f).background(PretoSecundario))
             }
         }
+    }
+}
 
-
-        Spacer(
-            modifier =
-                Modifier.height(
-                    26.dp
-                )
+@Composable
+private fun TituloCardapio(
+    nomeCardapio: String,
+    descricao: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(width = 3.dp, height = 72.dp)
+                .background(Dourado)
         )
-
-
-        /*
-         * LINHA DOURADA
-         */
-        Row(
-            modifier =
-                Modifier.fillMaxWidth(),
-
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
-
-            Box(
-                modifier = Modifier
-                    .height(
-                        1.dp
-                    )
-                    .weight(
-                        0.15f
-                    )
-                    .background(
-                        Dourado
-                    )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = nomeCardapio,
+                style = MaterialTheme.typography.headlineLarge,
+                color = Dourado,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-
-
-            Box(
-                modifier = Modifier
-                    .height(
-                        1.dp
-                    )
-                    .weight(
-                        0.85f
-                    )
-                    .background(
-                        Color(
-                            0xFF282828
-                        )
-                    )
-            )
+            if (descricao.isNotBlank()) {
+                Text(
+                    text = descricao,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Branco.copy(alpha = 0.76f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -557,10 +498,12 @@ private fun BebidaCard(
                 onClick = onClick
             ),
 
-        shape =
-            RoundedCornerShape(
-                18.dp
-            ),
+        shape = RoundedCornerShape(
+            topStart = 3.dp,
+            topEnd = 16.dp,
+            bottomEnd = 16.dp,
+            bottomStart = 16.dp
+        ),
 
         colors =
             CardDefaults.cardColors(
@@ -677,15 +620,15 @@ private fun DetalheBebidaScreen(
     ) {
 
         val layoutLargo =
-            maxWidth >= 700.dp
+            maxWidth >= 900.dp && maxWidth > maxHeight
 
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(
-                    start = 32.dp,
-                    end = 32.dp,
+                    start = if (maxWidth >= 720.dp) 32.dp else 20.dp,
+                    end = if (maxWidth >= 720.dp) 32.dp else 20.dp,
                     top = 20.dp,
                     bottom = 18.dp
                 )
@@ -753,8 +696,11 @@ private fun DetalheBebidaScreen(
                         modifier = Modifier
                             .weight(0.58f)
                             .fillMaxHeight()
+                            .verticalScroll(
+                                rememberScrollState()
+                            )
                             .padding(
-                                top = 28.dp,
+                                top = 16.dp,
                                 bottom = 12.dp
                             ),
 
@@ -783,7 +729,11 @@ private fun DetalheBebidaScreen(
 
                 Column(
                     modifier =
-                        Modifier.fillMaxSize()
+                        Modifier
+                            .fillMaxSize()
+                            .verticalScroll(
+                                rememberScrollState()
+                            )
                 ) {
 
                     TituloBebida(
@@ -802,7 +752,10 @@ private fun DetalheBebidaScreen(
 
                         modifier = Modifier
                             .fillMaxWidth()
-                            .weight(1f)
+                            .heightIn(
+                                min = 220.dp,
+                                max = 320.dp
+                            )
                             .clip(
                                 RoundedCornerShape(18.dp)
                             )
@@ -817,6 +770,11 @@ private fun DetalheBebidaScreen(
 
                     DescricaoBebidaCard(
                         bebida = bebida
+                    )
+
+                    Spacer(
+                        modifier =
+                            Modifier.height(24.dp)
                     )
                 }
             }

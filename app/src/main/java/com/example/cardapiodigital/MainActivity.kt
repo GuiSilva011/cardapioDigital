@@ -20,7 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -39,11 +42,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.cardapiodigital.data.security.AdminAccessDialog
 import com.example.cardapiodigital.data.security.AdminPinStore
@@ -53,41 +53,30 @@ import com.example.cardapiodigital.ui.admin.BebidasAdminScreen
 import com.example.cardapiodigital.ui.admin.CardapiosAdminScreen
 import com.example.cardapiodigital.ui.admin.SelecionarBebidasCardapioScreen
 import com.example.cardapiodigital.ui.cardapio.CardapioPublicoScreen
+import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
+import com.example.cardapiodigital.ui.theme.AppWindowSize
 import com.example.cardapiodigital.ui.theme.CardapioDigitalTheme
+import com.example.cardapiodigital.ui.theme.appPagePadding
+import com.example.cardapiodigital.ui.theme.appWindowSize
 import com.example.cardapiodigital.viewmodel.BebidaViewModel
 import com.example.cardapiodigital.viewmodel.CardapioViewModel
 
-
-private val MenuBackground =
-    Color(0xFF050505)
-
-private val MenuCard =
-    Color(0xFF111111)
-
-private val MenuGold =
-    Color(0xFFC6A15B)
-
-private val MenuGoldSoft =
-    Color(0xFF9F8145)
-
-private val MenuWhite =
-    Color(0xFFFFFFFF)
+private val MenuBackground = Color(0xFF080705)
+private val MenuCard = Color(0xFF15120E)
+private val MenuGold = Color(0xFFD0A85C)
+private val MenuGoldSoft = Color(0xFF9A7E49)
+private val MenuWhite = Color(0xFFF7F2E8)
 
 
 class MainActivity : ComponentActivity() {
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         setContent {
-
             CardapioDigitalTheme {
-
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-
                     AplicativoCardapio()
                 }
             }
@@ -413,295 +402,198 @@ private fun TelaInicial(
     onAbrirAdministracao: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                MenuBackground
-            )
+            .background(MenuBackground)
     ) {
-
-        val layoutTablet =
-            maxWidth >= 700.dp
-
+        val windowSize = appWindowSize(maxWidth)
+        val horizontalPadding = appPagePadding(maxWidth)
+        val useColumns = windowSize != AppWindowSize.Compact
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .widthIn(max = AppMaxContentWidth)
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .verticalScroll(rememberScrollState())
                 .padding(
                     PaddingValues(
-                        horizontal =
-                            if (layoutTablet) {
-                                48.dp
-                            } else {
-                                24.dp
-                            },
-
-                        vertical = 32.dp
+                        horizontal = horizontalPadding,
+                        vertical = if (useColumns) 40.dp else 26.dp
                     )
                 ),
-
-            verticalArrangement =
-                Arrangement.spacedBy(28.dp)
+            verticalArrangement = Arrangement.spacedBy(
+                if (useColumns) 38.dp else 28.dp
+            )
         ) {
-
-            /*
-             * CABEÇALHO
-             */
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(8.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-
-                Text(
-                    text = "Cardápio Digital",
-
-                    fontSize = 34.sp,
-
-                    fontWeight =
-                        FontWeight.Bold,
-
-                    color = MenuGold
+                Box(
+                    modifier = Modifier
+                        .size(width = 4.dp, height = if (useColumns) 88.dp else 72.dp)
+                        .background(MenuGold)
                 )
-
-
-                Text(
-                    text =
-                        "Protótipo offline para gerenciamento e apresentação de bebidas.",
-
-                    fontSize = 17.sp,
-
-                    color = MenuWhite
-                )
-            }
-
-
-            /*
-             * TABLET / TELA LARGA
-             */
-            if (layoutTablet) {
-
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    horizontalArrangement =
-                        Arrangement.spacedBy(24.dp)
-                ) {
-
-                    /*
-                     * VISUALIZAR CARDÁPIO
-                     */
-                    OpcaoInicial(
-                        titulo =
-                            "Visualizar cardápio",
-
-                        descricao =
-                            "Modo de apresentação utilizado pelos clientes.",
-
-                        imagemRes =
-                            R.drawable.cardapio_bebida,
-
-                        modifier =
-                            Modifier.weight(1f),
-
-                        onClick =
-                            onAbrirCardapio
-                    )
-
-
-                    /*
-                     * ADMINISTRAÇÃO
-                     */
-                    OpcaoInicial(
-                        titulo =
-                            "Painel administrativo",
-
-                        descricao =
-                            "Cadastro de bebidas e gerenciamento dos cardápios.",
-
-                        imagemRes =
-                            R.drawable.admin,
-
-                        modifier =
-                            Modifier.weight(1f),
-
-                        onClick =
-                            onAbrirAdministracao
-                    )
-                }
-
-            } else {
-
-                /*
-                 * TELA MAIS ESTREITA
-                 */
                 Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(20.dp)
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-
-                    /*
-                     * VISUALIZAR CARDÁPIO
-                     */
-                    OpcaoInicial(
-                        titulo =
-                            "Visualizar cardápio",
-
-                        descricao =
-                            "Modo de apresentação utilizado pelos clientes.",
-
-                        imagemRes =
-                            R.drawable.cardapio_bebida,
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        onClick =
-                            onAbrirCardapio
+                    Text(
+                        text = "Carta da casa",
+                        style = if (useColumns) {
+                            MaterialTheme.typography.displayMedium
+                        } else {
+                            MaterialTheme.typography.headlineLarge
+                        },
+                        color = MenuGold
                     )
-
-
-                    /*
-                     * ADMINISTRAÇÃO
-                     */
-                    OpcaoInicial(
-                        titulo =
-                            "Painel administrativo",
-
-                        descricao =
-                            "Cadastro de bebidas e gerenciamento dos cardápios.",
-
-                        imagemRes =
-                            R.drawable.admin,
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        onClick =
-                            onAbrirAdministracao
+                    Text(
+                        text = "Escolha entre apresentar o cardápio ou gerenciar o catálogo.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MenuWhite.copy(alpha = 0.78f)
                     )
                 }
             }
+
+            if (useColumns) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    OpcaoInicial(
+                        titulo = "Abrir o cardápio",
+                        descricao = "Apresente a seleção ativa aos convidados.",
+                        imagemRes = R.drawable.cardapio_bebida,
+                        principal = true,
+                        modifier = Modifier.weight(1f),
+                        onClick = onAbrirCardapio
+                    )
+                    OpcaoInicial(
+                        titulo = "Administrar",
+                        descricao = "Edite bebidas, festas e o PIN de acesso.",
+                        imagemRes = R.drawable.admin,
+                        principal = false,
+                        modifier = Modifier.weight(1f),
+                        onClick = onAbrirAdministracao
+                    )
+                }
+            } else {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    OpcaoInicial(
+                        titulo = "Abrir o cardápio",
+                        descricao = "Apresente a seleção ativa aos convidados.",
+                        imagemRes = R.drawable.cardapio_bebida,
+                        principal = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onAbrirCardapio
+                    )
+                    OpcaoInicial(
+                        titulo = "Administrar",
+                        descricao = "Edite bebidas, festas e o PIN de acesso.",
+                        imagemRes = R.drawable.admin,
+                        principal = false,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = onAbrirAdministracao
+                    )
+                }
+            }
+
         }
     }
 }
-
 
 @Composable
 private fun OpcaoInicial(
     titulo: String,
     descricao: String,
     imagemRes: Int,
+    principal: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
+    val container = if (principal) MenuGold else MenuCard
+    val titleColor = if (principal) MenuBackground else MenuGold
+    val bodyColor = if (principal) MenuBackground.copy(alpha = 0.76f) else MenuWhite.copy(alpha = 0.74f)
 
     Card(
         modifier = modifier
-            .heightIn(
-                min = 250.dp
-            )
-            .clickable(
-                onClick = onClick
-            ),
-
-        shape =
-            RoundedCornerShape(
-                20.dp
-            ),
-
-        colors = CardDefaults.cardColors(
-            containerColor =
-                MenuCard
+            .heightIn(min = 260.dp, max = 260.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(
+            topStart = if (principal) 4.dp else 18.dp,
+            topEnd = 18.dp,
+            bottomEnd = 18.dp,
+            bottomStart = 18.dp
         ),
-
-        border = BorderStroke(
-            width = 1.dp,
-            color = MenuGoldSoft.copy(
-                alpha = 0.55f
-            )
-        )
+        colors = CardDefaults.cardColors(containerColor = container),
+        border = if (principal) {
+            null
+        } else {
+            BorderStroke(1.dp, MenuGoldSoft.copy(alpha = 0.55f))
+        }
     ) {
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(28.dp),
-
-            verticalArrangement =
-                Arrangement.spacedBy(14.dp),
-
-            horizontalAlignment =
-                Alignment.CenterHorizontally
+                .padding(26.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.Start
         ) {
-
             Box(
                 modifier = Modifier
-                    .size(112.dp)
+                    .size(84.dp)
                     .background(
-                        color = MenuGold.copy(
-                            alpha = 0.10f
-                        ),
-                        shape = RoundedCornerShape(
-                            24.dp
-                        )
+                        color = if (principal) {
+                            MenuBackground.copy(alpha = 0.10f)
+                        } else {
+                            MenuGold.copy(alpha = 0.10f)
+                        },
+                        shape = RoundedCornerShape(10.dp)
                     ),
-
-                contentAlignment =
-                    Alignment.Center
+                contentAlignment = Alignment.Center
             ) {
-
                 Image(
-                    painter = painterResource(
-                        id = imagemRes
-                    ),
-
-                    contentDescription = titulo,
-
-                    modifier =
-                        Modifier.size(78.dp),
-
-                    contentScale =
-                        ContentScale.Fit,
-
-                    colorFilter =
-                        ColorFilter.tint(
-                            MenuGold
-                        )
+                    painter = painterResource(id = imagemRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(58.dp),
+                    contentScale = ContentScale.Fit,
+                    colorFilter = ColorFilter.tint(titleColor)
                 )
             }
-
             Text(
                 text = titulo,
-
-                fontSize = 24.sp,
-
-                fontWeight =
-                    FontWeight.SemiBold,
-
-                color = MenuGold,
-
-                textAlign =
-                    TextAlign.Center
+                style = MaterialTheme.typography.headlineMedium,
+                color = titleColor
             )
-
-
             Text(
                 text = descricao,
-
-                fontSize = 16.sp,
-
-                color = MenuWhite,
-
-                textAlign =
-                    TextAlign.Center
+                style = MaterialTheme.typography.bodyLarge,
+                color = bodyColor
             )
         }
     }
 }
 
+
+@Preview(
+    name = "Telefone",
+    widthDp = 360,
+    heightDp = 800,
+    showBackground = true
+)
+@Composable
+private fun TelaInicialPhonePreview() {
+    CardapioDigitalTheme {
+        TelaInicial(
+            onAbrirCardapio = {},
+            onAbrirAdministracao = {}
+        )
+    }
+}
 
 @Preview(
     name = "Tablet",

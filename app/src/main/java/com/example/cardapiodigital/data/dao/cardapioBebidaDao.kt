@@ -6,69 +6,61 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import com.example.cardapiodigital.data.entity.BebidaEntity
-import com.example.cardapiodigital.data.entity.CardapioBebidaEntity
+import com.example.cardapiodigital.data.entity.CardapioBebidaExclusaoEntity
+import com.example.cardapiodigital.data.entity.CardapioCategoriaEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 abstract class CardapioBebidaDao {
 
-    @Insert(
-        onConflict = OnConflictStrategy.REPLACE
-    )
-    abstract suspend fun adicionar(
-        relacao: CardapioBebidaEntity
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun adicionarCategorias(
+        categorias: List<CardapioCategoriaEntity>
     )
 
-    @Insert(
-        onConflict = OnConflictStrategy.REPLACE
-    )
-    abstract suspend fun adicionarVarias(
-        relacoes: List<CardapioBebidaEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    protected abstract suspend fun adicionarExclusoes(
+        exclusoes: List<CardapioBebidaExclusaoEntity>
     )
 
-    @Query(
-        """
-        DELETE FROM cardapio_bebidas
-        WHERE cardapioId = :cardapioId
-        AND bebidaId = :bebidaId
-        """
-    )
-    abstract suspend fun remover(
-        cardapioId: Long,
-        bebidaId: Long
-    )
+    @Query("DELETE FROM cardapio_categorias WHERE cardapioId = :cardapioId")
+    protected abstract suspend fun removerCategorias(cardapioId: Long)
+
+    @Query("DELETE FROM cardapio_bebida_exclusoes WHERE cardapioId = :cardapioId")
+    protected abstract suspend fun removerExclusoes(cardapioId: Long)
 
     @Query(
         """
-        DELETE FROM cardapio_bebidas
-        WHERE cardapioId = :cardapioId
-        """
-    )
-    abstract suspend fun removerTodasDoCardapio(
-        cardapioId: Long
-    )
-
-    @Query(
-        """
-        SELECT bebidaId
-        FROM cardapio_bebidas
+        SELECT categoria
+        FROM cardapio_categorias
         WHERE cardapioId = :cardapioId
         ORDER BY ordem ASC
         """
     )
-    abstract suspend fun listarIdsBebidas(
-        cardapioId: Long
-    ): List<Long>
+    abstract suspend fun listarCategorias(cardapioId: Long): List<String>
+
+    @Query(
+        """
+        SELECT bebidaId
+        FROM cardapio_bebida_exclusoes
+        WHERE cardapioId = :cardapioId
+        """
+    )
+    abstract suspend fun listarIdsBebidasExcluidas(cardapioId: Long): List<Long>
 
     @Query(
         """
         SELECT bebidas.*
         FROM bebidas
-        INNER JOIN cardapio_bebidas
-            ON bebidas.id = cardapio_bebidas.bebidaId
-        WHERE cardapio_bebidas.cardapioId = :cardapioId
-        AND bebidas.ativo = 1
-        ORDER BY cardapio_bebidas.ordem ASC
+        INNER JOIN cardapio_categorias
+            ON bebidas.categoria = cardapio_categorias.categoria
+            AND cardapio_categorias.cardapioId = :cardapioId
+        LEFT JOIN cardapio_bebida_exclusoes
+            ON bebidas.id = cardapio_bebida_exclusoes.bebidaId
+            AND cardapio_bebida_exclusoes.cardapioId = :cardapioId
+        WHERE bebidas.ativo = 1
+            AND cardapio_bebida_exclusoes.bebidaId IS NULL
+        ORDER BY cardapio_categorias.ordem ASC, bebidas.nome ASC
         """
     )
     abstract fun listarBebidasDoCardapio(
@@ -76,25 +68,35 @@ abstract class CardapioBebidaDao {
     ): Flow<List<BebidaEntity>>
 
     @Transaction
-    open suspend fun substituirBebidasDoCardapio(
+    open suspend fun substituirConfiguracaoCardapio(
         cardapioId: Long,
-        bebidaIds: List<Long>
+        categorias: List<String>,
+        bebidaIdsExcluidas: List<Long>
     ) {
-        removerTodasDoCardapio(cardapioId)
+        removerExclusoes(cardapioId)
+        removerCategorias(cardapioId)
 
-        if (bebidaIds.isEmpty()) {
-            return
-        }
-
-        val relacoes = bebidaIds.mapIndexed { index, bebidaId ->
-
-            CardapioBebidaEntity(
-                cardapioId = cardapioId,
-                bebidaId = bebidaId,
-                ordem = index
+        if (categorias.isNotEmpty()) {
+            adicionarCategorias(
+                categorias.mapIndexed { index, categoria ->
+                    CardapioCategoriaEntity(
+                        cardapioId = cardapioId,
+                        categoria = categoria,
+                        ordem = index
+                    )
+                }
             )
         }
 
-        adicionarVarias(relacoes)
+        if (bebidaIdsExcluidas.isNotEmpty()) {
+            adicionarExclusoes(
+                bebidaIdsExcluidas.map { bebidaId ->
+                    CardapioBebidaExclusaoEntity(
+                        cardapioId = cardapioId,
+                        bebidaId = bebidaId
+                    )
+                }
+            )
+        }
     }
 }

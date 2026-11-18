@@ -13,6 +13,8 @@ data class BebidaEntity(
 
     val descricao: String,
 
+    val categoria: String = CategoriaBebida.padrao.name,
+
     // salva dentro do próprio tablet.
     val imagemPath: String? = null,
 

@@ -3,67 +3,48 @@ package com.example.cardapiodigital.ui.admin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.cardapiodigital.R
-
-
-/*
- * =========================================================
- * PALETA DO PAINEL ADMINISTRATIVO
- * =========================================================
- */
-
-private val AdminBackground =
-    Color(0xFF050505)
-
-private val AdminSurface =
-    Color(0xFF111111)
-
-private val AdminBorder =
-    Color(0xFF3A3123)
-
-private val AdminText =
-    Color(0xFFC6A15B)
-
-private val AdminTextSecondary =
-    Color(0xFFFFFFFF)
-
-private val AdminDark =
-    Color(0xFFC6A15B)
-
-private val AdminGold =
-    Color(0xFFC6A15B)
-
-private val AdminSoft =
-    Color(0xFF191919)
-
+import com.example.cardapiodigital.ui.theme.AppBlack
+import com.example.cardapiodigital.ui.theme.AppGold
+import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
+import com.example.cardapiodigital.ui.theme.AppOutline
+import com.example.cardapiodigital.ui.theme.AppSurface
+import com.example.cardapiodigital.ui.theme.AppWhite
+import com.example.cardapiodigital.ui.theme.AppWindowSize
+import com.example.cardapiodigital.ui.theme.CardapioDigitalTheme
+import com.example.cardapiodigital.ui.theme.appPagePadding
+import com.example.cardapiodigital.ui.theme.appWindowSize
 
 @Composable
 fun AdminHomeScreen(
@@ -73,661 +54,277 @@ fun AdminHomeScreen(
     onExibirCardapio: () -> Unit,
     onAlterarPin: () -> Unit
 ) {
-
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                AdminBackground
-            )
+            .background(AppBlack)
     ) {
-
-        val layoutLargo =
-            maxWidth >= 800.dp
-
+        val windowSize = appWindowSize(maxWidth)
+        val expanded = windowSize == AppWindowSize.Expanded
+        val pagePadding = appPagePadding(maxWidth)
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(
-                    horizontal =
-                        if (layoutLargo) {
-                            48.dp
-                        } else {
-                            24.dp
-                        },
-
-                    vertical = 32.dp
-                )
+                .widthIn(max = AppMaxContentWidth)
+                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = pagePadding, vertical = if (expanded) 36.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (expanded) 32.dp else 24.dp)
         ) {
-
-            /*
-             * =================================================
-             * CABEÇALHO
-             * =================================================
-             */
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-
-                    Text(
-                        text =
-                            "PAINEL ADMINISTRATIVO",
-
-                        fontSize = 12.sp,
-
-                        letterSpacing = 1.8.sp,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            AdminGold
-                    )
-
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                8.dp
-                            )
-                    )
-
-
-                    Text(
-                        text =
-                            "Gerenciamento",
-
-                        fontSize =
-                            if (layoutLargo) {
-                                34.sp
-                            } else {
-                                28.sp
-                            },
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            AdminText
-                    )
-
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                6.dp
-                            )
-                    )
-
-
-                    Text(
-                        text =
-                            "Gerencie as bebidas e os cardápios exibidos no tablet.",
-
-                        fontSize = 15.sp,
-
-                        color =
-                            AdminTextSecondary
-                    )
-                }
-
-
-                Row(
-                    horizontalArrangement =
-                        Arrangement.spacedBy(10.dp),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
-                ) {
-
-                    TextButton(
-                        onClick =
-                            onVoltarMenu
-                    ) {
-
-                        Text(
-                            text =
-                                "← Menu principal",
-
-                            color =
-                                AdminTextSecondary
-                        )
-                    }
-
-
-                    Button(
-                        onClick =
-                            onExibirCardapio,
-
-                        colors =
-                            ButtonDefaults.buttonColors(
-                                containerColor =
-                                    AdminDark,
-
-                                contentColor =
-                                    AdminBackground
-                            ),
-
-                        shape =
-                            RoundedCornerShape(12.dp)
-                    ) {
-
-                        Text(
-                            text =
-                                "Exibir cardápio",
-
-                            fontWeight =
-                                FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-
-
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        28.dp
-                    )
+            AdminHeader(
+                expanded = expanded,
+                onVoltarMenu = onVoltarMenu,
+                onExibirCardapio = onExibirCardapio,
+                onAlterarPin = onAlterarPin
             )
-
-
-            HorizontalDivider(
-                color =
-                    AdminBorder
-            )
-
-
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        30.dp
-                    )
-            )
-
-
-            /*
-             * =================================================
-             * VISÃO GERAL
-             * =================================================
-             */
 
             Text(
-                text =
-                    "VISÃO GERAL",
-
-                fontSize = 12.sp,
-
-                letterSpacing = 1.5.sp,
-
-                fontWeight =
-                    FontWeight.Bold,
-
-                color =
-                    AdminTextSecondary
+                text = "Escolha o que precisa ajustar hoje.",
+                style = MaterialTheme.typography.headlineMedium,
+                color = AppWhite
             )
 
-
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        16.dp
-                    )
-            )
-
-
-            /*
-             * =================================================
-             * CARDS PRINCIPAIS
-             * =================================================
-             */
-
-            if (layoutLargo) {
-
+            if (expanded) {
                 Row(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    horizontalArrangement =
-                        Arrangement.spacedBy(
-                            22.dp
-                        )
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-
-                    AdminOpcaoCard(
-                        titulo =
-                            "Bebidas",
-
-                        descricao =
-                            "Cadastre fotos, nomes e descrições das bebidas disponíveis.",
-
-                        textoBotao =
-                            "Gerenciar bebidas",
-
-                        imageRes =
-                            R.drawable.bg_bebidas,
-
-                        onClick =
-                            onAbrirBebidas,
-
-                        modifier =
-                            Modifier.weight(1f)
+                    AdminActionCard(
+                        title = "Bebidas",
+                        description = "Cuide das fotos, descrições, categorias e disponibilidade do catálogo.",
+                        imageRes = R.drawable.bg_bebidas,
+                        emphasis = true,
+                        onClick = onAbrirBebidas,
+                        modifier = Modifier.weight(1f)
                     )
-
-
-                    AdminOpcaoCard(
-                        titulo =
-                            "Menus personalizados",
-
-                        descricao =
-                            "Gerencie o cardápio fixo e crie versões personalizadas para eventos.",
-
-                        textoBotao =
-                            "Gerenciar cardápios",
-
-                        imageRes =
-                            R.drawable.bg_cardapio,
-
-                        onClick =
-                            onAbrirCardapios,
-
-                        modifier =
-                            Modifier.weight(1f)
+                    AdminActionCard(
+                        title = "Cardápios",
+                        description = "Monte a seleção de cada festa e escolha o cardápio exibido.",
+                        imageRes = R.drawable.bg_cardapio,
+                        emphasis = false,
+                        onClick = onAbrirCardapios,
+                        modifier = Modifier.weight(1f)
                     )
                 }
-
             } else {
-
                 Column(
-                    verticalArrangement =
-                        Arrangement.spacedBy(
-                            18.dp
-                        )
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-
-                    AdminOpcaoCard(
-                        titulo =
-                            "Bebidas",
-
-                        descricao =
-                            "Cadastre fotos, nomes e descrições das bebidas disponíveis.",
-
-                        textoBotao =
-                            "Gerenciar bebidas",
-
-                        imageRes =
-                            R.drawable.bg_bebidas,
-
-                        onClick =
-                            onAbrirBebidas,
-
-                        modifier =
-                            Modifier.fillMaxWidth()
+                    AdminActionCard(
+                        title = "Bebidas",
+                        description = "Cuide das fotos, descrições, categorias e disponibilidade do catálogo.",
+                        imageRes = R.drawable.bg_bebidas,
+                        emphasis = true,
+                        onClick = onAbrirBebidas
                     )
-
-
-                    AdminOpcaoCard(
-                        titulo =
-                            "Menus personalizados",
-
-                        descricao =
-                            "Gerencie o cardápio fixo e crie versões personalizadas para eventos.",
-
-                        textoBotao =
-                            "Gerenciar cardápios",
-
-                        imageRes =
-                            R.drawable.bg_cardapio,
-
-                        onClick =
-                            onAbrirCardapios,
-
-                        modifier =
-                            Modifier.fillMaxWidth()
+                    AdminActionCard(
+                        title = "Cardápios",
+                        description = "Monte a seleção de cada festa e escolha o cardápio exibido.",
+                        imageRes = R.drawable.bg_cardapio,
+                        emphasis = false,
+                        onClick = onAbrirCardapios
                     )
                 }
             }
 
+        }
+    }
+}
 
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        26.dp
+@Composable
+private fun AdminHeader(
+    expanded: Boolean,
+    onVoltarMenu: () -> Unit,
+    onExibirCardapio: () -> Unit,
+    onAlterarPin: () -> Unit
+) {
+    if (expanded) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HeaderText(Modifier.weight(1f))
+            HeaderActions(
+                onVoltarMenu = onVoltarMenu,
+                onExibirCardapio = onExibirCardapio,
+                onAlterarPin = onAlterarPin,
+                modifier = Modifier.width(450.dp)
+            )
+        }
+    } else {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            HeaderText()
+            HeaderActions(
+                onVoltarMenu = onVoltarMenu,
+                onExibirCardapio = onExibirCardapio,
+                onAlterarPin = onAlterarPin,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderText(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 3.dp, height = 64.dp)
+                .background(AppGold)
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                text = "Painel administrativo",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AppGold
+            )
+            Text(
+                text = "Gerenciamento",
+                style = MaterialTheme.typography.headlineLarge,
+                color = AppWhite
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeaderActions(
+    onVoltarMenu: () -> Unit,
+    onExibirCardapio: () -> Unit,
+    onAlterarPin: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TextButton(
+            onClick = onVoltarMenu,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text("Menu")
+        }
+        TextButton(
+            onClick = onAlterarPin,
+            modifier = Modifier.weight(1f)
+        ) {
+            Text("Alterar PIN")
+        }
+        Button(
+            onClick = onExibirCardapio,
+            modifier = Modifier.weight(1f),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = AppGold,
+                contentColor = AppBlack
+            ),
+            shape = RoundedCornerShape(8.dp)
+        ) {
+            Text("Ver cardápio")
+        }
+    }
+}
+
+@Composable
+private fun AdminActionCard(
+    title: String,
+    description: String,
+    imageRes: Int,
+    emphasis: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 280.dp, max = 280.dp)
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(
+            topStart = if (emphasis) 3.dp else 18.dp,
+            topEnd = 18.dp,
+            bottomEnd = 18.dp,
+            bottomStart = 18.dp
+        ),
+        colors = CardDefaults.cardColors(containerColor = AppSurface),
+        border = BorderStroke(1.dp, if (emphasis) AppGold else AppOutline)
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            Image(
+                painter = painterResource(imageRes),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                AppBlack.copy(alpha = 0.97f),
+                                AppBlack.copy(alpha = 0.82f),
+                                AppBlack.copy(alpha = if (emphasis) 0.28f else 0.52f)
+                            )
+                        )
                     )
             )
-
-
-            /*
-             * =================================================
-             * INFORMAÇÃO INFERIOR
-             * =================================================
-             */
-
-            Card(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                shape =
-                    RoundedCornerShape(
-                        16.dp
-                    ),
-
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor =
-                            AdminSoft
-                    ),
-
-                border =
-                    BorderStroke(
-                        width = 1.dp,
-                        color =
-                            AdminBorder
-                    )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.Bottom
             ) {
-
-                Row(
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = AppGold
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = AppWhite.copy(alpha = 0.82f),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = 22.dp,
-                            vertical = 18.dp
-                        ),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
-                ) {
-
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color =
-                                    AdminGold.copy(
-                                        alpha = 0.12f
-                                    ),
-
-                                shape =
-                                    RoundedCornerShape(
-                                        10.dp
-                                    )
-                            )
-                            .padding(
-                                horizontal = 13.dp,
-                                vertical = 9.dp
-                            )
-                    ) {
-
-                        Text(
-                            text = "OFFLINE",
-
-                            fontSize = 11.sp,
-
-                            letterSpacing =
-                                1.sp,
-
-                            fontWeight =
-                                FontWeight.Bold,
-
-                            color =
-                                AdminGold
-                        )
-                    }
-
-
-                    Spacer(
-                        modifier =
-                            Modifier.padding(
-                                horizontal =
-                                    7.dp
-                            )
-                    )
-
-
-                    Column(
-                        modifier =
-                            Modifier.weight(1f)
-                    ) {
-
-                        Text(
-                            text =
-                                "Dados armazenados no tablet",
-
-                            fontSize = 15.sp,
-
-                            fontWeight =
-                                FontWeight.SemiBold,
-
-                            color =
-                                AdminText
-                        )
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.height(
-                                    3.dp
-                                )
-                        )
-
-
-                        Text(
-                            text =
-                                "As alterações feitas neste painel ficam salvas localmente e não dependem de internet.",
-
-                            fontSize = 13.sp,
-
-                            color =
-                                AdminTextSecondary
-                        )
-                    }
-
-
-                    TextButton(
-                        onClick =
-                            onAlterarPin
-                    ) {
-
-                        Text(
-                            text =
-                                "Alterar PIN",
-
-                            fontWeight =
-                                FontWeight.SemiBold,
-
-                            color =
-                                AdminGold
-                        )
-                    }
-                }
+                        .padding(top = 8.dp, bottom = 18.dp)
+                        .fillMaxWidth(0.72f)
+                )
+                Text(
+                    text = "Abrir ${title.lowercase()}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = AppGold
+                )
             }
         }
     }
 }
 
-
+@Preview(name = "Painel administrativo - telefone", widthDp = 360, heightDp = 800)
 @Composable
-private fun AdminOpcaoCard(
-    titulo: String,
-    descricao: String,
-    textoBotao: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    imageRes: Int? = null
-) {
+private fun AdminHomePhonePreview() {
+    CardapioDigitalTheme {
+        AdminHomeScreen({}, {}, {}, {}, {})
+    }
+}
 
-    Card(
-        modifier =
-            modifier.heightIn(
-                min = 275.dp
-            ),
+@Preview(name = "Painel administrativo - paisagem", widthDp = 1280, heightDp = 800)
+@Composable
+private fun AdminHomeLandscapePreview() {
+    CardapioDigitalTheme {
+        AdminHomeScreen({}, {}, {}, {}, {})
+    }
+}
 
-        shape =
-            RoundedCornerShape(
-                18.dp
-            ),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    AdminSurface
-            ),
-
-        border =
-            BorderStroke(
-                width = 1.dp,
-                color = AdminGold.copy(
-                    alpha = 0.45f
-                )
-            )
-    ) {
-
-        Box(
-            modifier = Modifier.fillMaxSize()
-        ) {
-
-            if (imageRes != null) {
-
-                Image(
-                    painter =
-                        painterResource(
-                            id = imageRes
-                        ),
-
-                    contentDescription =
-                        null,
-
-                    modifier =
-                        Modifier.fillMaxSize(),
-
-                    contentScale =
-                        ContentScale.Crop
-                )
-
-
-                // Overlay para legibilidade
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Color.Black.copy(
-                                alpha = 0.55f
-                            )
-                        )
-                )
-            }
-
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        26.dp
-                    )
-            ) {
-
-                /*
-                 * Título
-                 */
-                Text(
-                    text =
-                        titulo,
-
-                    fontSize = 26.sp,
-
-                    fontWeight =
-                        FontWeight.Bold,
-
-                    color =
-                        if (imageRes == null)
-                            AdminText
-                        else
-                            AdminGold
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            10.dp
-                        )
-                )
-
-
-                /*
-                 * Descrição
-                 */
-                Text(
-                    text =
-                        descricao,
-
-                    fontSize = 15.sp,
-
-                    lineHeight =
-                        22.sp,
-
-                    color =
-                        if (imageRes == null)
-                            AdminTextSecondary
-                        else
-                            Color.White.copy(
-                                alpha = 0.85f
-                            )
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.weight(1f)
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            24.dp
-                        )
-                )
-
-
-                /*
-                 * Botão
-                 */
-                Button(
-                    onClick =
-                        onClick,
-
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = AdminGold,
-                            contentColor = AdminBackground
-                        ),
-
-                    shape =
-                        RoundedCornerShape(
-                            11.dp
-                        )
-                ) {
-
-                    Text(
-                        text =
-                            textoBotao,
-
-                        fontWeight =
-                            FontWeight.SemiBold
-                    )
-                }
-            }
-        }
+@Preview(name = "Painel administrativo - retrato", widthDp = 800, heightDp = 1280)
+@Composable
+private fun AdminHomePortraitPreview() {
+    CardapioDigitalTheme {
+        AdminHomeScreen({}, {}, {}, {}, {})
     }
 }

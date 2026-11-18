@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -27,21 +32,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.cardapiodigital.ui.theme.AppError
+import com.example.cardapiodigital.ui.theme.AppGold
+import com.example.cardapiodigital.ui.theme.AppOutline
+import com.example.cardapiodigital.ui.theme.AppSurface
+import com.example.cardapiodigital.ui.theme.AppWhite
 
-private val PinBackground =
-    Color(0xFF111111)
-
-private val PinGold =
-    Color(0xFFC6A15B)
-
-private val PinWhite =
-    Color(0xFFFFFFFF)
-
-private val PinBorder =
-    Color(0xFF4A402F)
-
-private val PinError =
-    Color(0xFFFF8A80)
+private val PinBackground = AppSurface
+private val PinGold = AppGold
+private val PinWhite = AppWhite
+private val PinBorder = AppOutline
+private val PinError = AppError
 
 @Composable
 fun AdminAccessDialog(
@@ -91,6 +92,15 @@ fun AdminAccessDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
 
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        ),
+
+        modifier = Modifier
+            .fillMaxWidth(0.92f)
+            .widthIn(max = 480.dp)
+            .imePadding(),
+
         containerColor =
             PinBackground,
 
@@ -118,6 +128,9 @@ fun AdminAccessDialog(
 
         text = {
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement =
                     Arrangement.spacedBy(14.dp)
             ) {
@@ -302,6 +315,15 @@ fun AlterarAdminPinDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
 
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        ),
+
+        modifier = Modifier
+            .fillMaxWidth(0.92f)
+            .widthIn(max = 480.dp)
+            .imePadding(),
+
         containerColor =
             PinBackground,
 
@@ -321,6 +343,9 @@ fun AlterarAdminPinDialog(
 
         text = {
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
                 verticalArrangement =
                     Arrangement.spacedBy(14.dp)
             ) {

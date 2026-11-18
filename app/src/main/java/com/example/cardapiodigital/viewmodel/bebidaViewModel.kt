@@ -33,6 +33,7 @@ class BebidaViewModel(
     fun cadastrarBebida(
         nome: String,
         descricao: String,
+        categoria: String,
         imagemUri: Uri?
     ) {
 
@@ -60,6 +61,7 @@ class BebidaViewModel(
             val bebida = BebidaEntity(
                 nome = nomeLimpo,
                 descricao = descricaoLimpa,
+                categoria = categoria,
                 imagemPath = imagemPath
             )
 
@@ -71,6 +73,7 @@ class BebidaViewModel(
         bebida: BebidaEntity,
         nome: String,
         descricao: String,
+        categoria: String,
         novaImagemUri: Uri?
     ) {
 
@@ -109,6 +112,7 @@ class BebidaViewModel(
                         bebida.copy(
                             nome = nomeLimpo,
                             descricao = descricaoLimpa,
+                            categoria = categoria,
                             imagemPath = imagemPath
                         )
                     )
@@ -127,6 +131,7 @@ class BebidaViewModel(
                 bebida.copy(
                     nome = nomeLimpo,
                     descricao = descricaoLimpa,
+                    categoria = categoria,
                     imagemPath = imagemPath
                 )
             )

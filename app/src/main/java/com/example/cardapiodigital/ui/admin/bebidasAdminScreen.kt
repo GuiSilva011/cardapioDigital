@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,11 +16,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.items as listItems
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,6 +66,19 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.example.cardapiodigital.data.entity.BebidaEntity
+import com.example.cardapiodigital.data.entity.CategoriaBebida
+import com.example.cardapiodigital.ui.theme.AppBlack
+import com.example.cardapiodigital.ui.theme.AppError
+import com.example.cardapiodigital.ui.theme.AppGold
+import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
+import com.example.cardapiodigital.ui.theme.AppOutline
+import com.example.cardapiodigital.ui.theme.AppSuccess
+import com.example.cardapiodigital.ui.theme.AppSurface
+import com.example.cardapiodigital.ui.theme.AppSurfaceVariant
+import com.example.cardapiodigital.ui.theme.AppWhite
+import com.example.cardapiodigital.ui.theme.AppWindowSize
+import com.example.cardapiodigital.ui.theme.appPagePadding
+import com.example.cardapiodigital.ui.theme.appWindowSize
 import com.example.cardapiodigital.viewmodel.BebidaViewModel
 import java.io.File
 
@@ -65,35 +89,16 @@ import java.io.File
  * =========================================================
  */
 
-private val AdminBackground =
-    Color(0xFF050505)
-
-private val AdminSurface =
-    Color(0xFF111111)
-
-private val AdminBorder =
-    Color(0xFF3A3123)
-
-private val AdminText =
-    Color(0xFFC6A15B)
-
-private val AdminTextSecondary =
-    Color(0xFFFFFFFF)
-
-private val AdminDark =
-    Color(0xFFC6A15B)
-
-private val AdminGold =
-    Color(0xFFC6A15B)
-
-private val AdminSoft =
-    Color(0xFF191919)
-
-private val AdminGreen =
-    Color(0xFF3E7652)
-
-private val AdminRed =
-    Color(0xFFD45A5A)
+private val AdminBackground = AppBlack
+private val AdminSurface = AppSurface
+private val AdminBorder = AppOutline
+private val AdminText = AppWhite
+private val AdminTextSecondary = AppWhite
+private val AdminDark = AppGold
+private val AdminGold = AppGold
+private val AdminSoft = AppSurfaceVariant
+private val AdminGreen = AppSuccess
+private val AdminRed = AppError
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,21 +111,31 @@ fun BebidasAdminScreen(
     val bebidas by
     viewModel.bebidas.collectAsStateWithLifecycle()
 
-    var busca by remember {
+    var busca by rememberSaveable {
         mutableStateOf("")
     }
 
-    var mostrarFormulario by remember {
+    var exibirEmGrade by rememberSaveable {
+        mutableStateOf(true)
+    }
+
+    var mostrarFormulario by rememberSaveable {
         mutableStateOf(false)
     }
 
-    var bebidaEmEdicao by remember {
-        mutableStateOf<BebidaEntity?>(null)
+    var bebidaEmEdicaoId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
 
-    var bebidaParaExcluir by remember {
-        mutableStateOf<BebidaEntity?>(null)
+    var bebidaParaExcluirId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
+
+    val bebidaEmEdicao =
+        bebidas.firstOrNull { it.id == bebidaEmEdicaoId }
+
+    val bebidaParaExcluir =
+        bebidas.firstOrNull { it.id == bebidaParaExcluirId }
 
 
     /*
@@ -163,14 +178,9 @@ fun BebidasAdminScreen(
                 title = {
 
                     Text(
-                        text =
-                            "Gerenciamento de bebidas",
-
-                        color =
-                            AdminText,
-
-                        fontWeight =
-                            FontWeight.SemiBold
+                        text = "Bebidas",
+                        color = AdminText,
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
 
@@ -182,11 +192,8 @@ fun BebidasAdminScreen(
                     ) {
 
                         Text(
-                            text =
-                                "← Voltar",
-
-                            color =
-                                AdminText
+                            text = "Voltar",
+                            color = AdminGold
                         )
                     }
                 }
@@ -194,17 +201,27 @@ fun BebidasAdminScreen(
         }
     ) { paddingValues ->
 
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    paddingValues
-                )
-                .padding(
-                    horizontal = 42.dp,
-                    vertical = 20.dp
-                )
+                .padding(paddingValues)
         ) {
+
+            val layoutLargo =
+                appWindowSize(maxWidth) != AppWindowSize.Compact
+
+            val paddingHorizontal = appPagePadding(maxWidth)
+
+            Column(
+                modifier = Modifier
+                    .widthIn(max = AppMaxContentWidth)
+                    .fillMaxSize()
+                    .align(Alignment.TopCenter)
+                    .padding(
+                        horizontal = paddingHorizontal,
+                        vertical = 18.dp
+                    )
+            ) {
 
             /*
              * =================================================
@@ -226,19 +243,9 @@ fun BebidasAdminScreen(
                 ) {
 
                     Text(
-                        text =
-                            "CATÁLOGO",
-
-                        fontSize = 11.sp,
-
-                        letterSpacing =
-                            1.6.sp,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            AdminGold
+                        text = "Catálogo de bebidas",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AdminGold
                     )
 
 
@@ -251,16 +258,9 @@ fun BebidasAdminScreen(
 
 
                     Text(
-                        text =
-                            "Bebidas",
-
-                        fontSize = 32.sp,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            AdminText
+                        text = "Bebidas",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = AdminText
                     )
 
 
@@ -287,7 +287,7 @@ fun BebidasAdminScreen(
                 Button(
                     onClick = {
 
-                        bebidaEmEdicao =
+                        bebidaEmEdicaoId =
                             null
 
                         mostrarFormulario =
@@ -310,8 +310,7 @@ fun BebidasAdminScreen(
                 ) {
 
                     Text(
-                        text =
-                            "+ Nova bebida",
+                        text = "Nova bebida",
 
                         fontWeight =
                             FontWeight.SemiBold
@@ -328,59 +327,119 @@ fun BebidasAdminScreen(
             )
 
 
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
+            if (layoutLargo) {
 
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                OutlinedTextField(
-                    value =
-                        busca,
-
-                    onValueChange = {
-                        busca = it
-                    },
-
+                Row(
                     modifier =
-                        Modifier.weight(1.35f),
+                        Modifier.fillMaxWidth(),
 
-                    singleLine =
-                        true,
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
 
-                    label = {
-                        Text("Buscar bebida")
-                    },
+                    OutlinedTextField(
+                        value =
+                            busca,
 
-                    placeholder = {
-                        Text("Nome ou descrição")
-                    },
+                        onValueChange = {
+                            busca = it
+                        },
 
-                    shape =
-                        RoundedCornerShape(12.dp)
-                )
+                        modifier =
+                            Modifier.weight(1.35f),
+
+                        singleLine =
+                            true,
+
+                        label = {
+                            Text("Buscar bebida")
+                        },
+
+                        placeholder = {
+                            Text("Nome ou descrição")
+                        },
+
+                        shape =
+                            RoundedCornerShape(12.dp)
+                    )
 
 
-                Spacer(
+                    Spacer(
+                        modifier =
+                            Modifier.width(16.dp)
+                    )
+
+
+                    ResumoBebidasCompacto(
+                        total =
+                            bebidas.size,
+
+                        ativas =
+                            quantidadeAtivas,
+
+                        modifier =
+                            Modifier.weight(1f)
+                    )
+                }
+
+            } else {
+
+                Column(
                     modifier =
-                        Modifier.width(16.dp)
-                )
+                        Modifier.fillMaxWidth(),
+
+                    verticalArrangement =
+                        Arrangement.spacedBy(10.dp)
+                ) {
+
+                    OutlinedTextField(
+                        value =
+                            busca,
+
+                        onValueChange = {
+                            busca = it
+                        },
+
+                        modifier =
+                            Modifier.fillMaxWidth(),
+
+                        singleLine =
+                            true,
+
+                        label = {
+                            Text("Buscar bebida")
+                        },
+
+                        placeholder = {
+                            Text("Nome ou descrição")
+                        },
+
+                        shape =
+                            RoundedCornerShape(12.dp)
+                    )
 
 
-                ResumoBebidasCompacto(
-                    total =
-                        bebidas.size,
+                    ResumoBebidasCompacto(
+                        total =
+                            bebidas.size,
 
-                    ativas =
-                        quantidadeAtivas,
+                        ativas =
+                            quantidadeAtivas,
 
-                    modifier =
-                        Modifier.weight(1f)
-                )
+                        modifier =
+                            Modifier.fillMaxWidth()
+                    )
+                }
             }
 
+            Spacer(Modifier.height(12.dp))
+
+            ModoExibicaoCatalogo(
+                exibirGrade = exibirEmGrade,
+                onExibirGrade = { exibirEmGrade = true },
+                onExibirLista = { exibirEmGrade = false },
+                modifier = Modifier.align(Alignment.End)
+            )
 
             Spacer(
                 modifier =
@@ -409,7 +468,7 @@ fun BebidasAdminScreen(
 
                         onCadastrar = {
 
-                            bebidaEmEdicao =
+                            bebidaEmEdicaoId =
                                 null
 
                             mostrarFormulario =
@@ -469,62 +528,94 @@ fun BebidasAdminScreen(
 
 
                 else -> {
+                    val bebidasPorCategoria = CategoriaBebida.entries.mapNotNull { categoria ->
+                        val itens = bebidasFiltradas.filter { it.categoria == categoria.name }
+                        if (itens.isEmpty()) null else categoria to itens
+                    }
 
-                    LazyColumn(
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                12.dp
-                            )
-                    ) {
-
-                        items(
-                            items =
-                                bebidasFiltradas,
-
-                            key = {
-                                    bebida ->
-                                bebida.id
-                            }
-                        ) { bebida ->
-
-                            BebidaAdminCard(
-                                bebida =
-                                    bebida,
-
-                                onEditar = {
-
-                                    bebidaEmEdicao =
-                                        bebida
-
-                                    mostrarFormulario =
-                                        true
-                                },
-
-                                onExcluir = {
-
-                                    bebidaParaExcluir =
-                                        bebida
-                                },
-
-                                onAlterarStatus = {
-                                        novoStatus ->
-
-                                    viewModel
-                                        .alterarStatus(
-                                            bebida =
-                                                bebida,
-
-                                            ativo =
-                                                novoStatus
-                                        )
+                    if (exibirEmGrade) {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 280.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            bebidasPorCategoria.forEach { (categoria, itens) ->
+                                item(
+                                    key = "categoria_grade_${categoria.name}",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    CategoriaCatalogoHeader(
+                                        categoria = categoria,
+                                        quantidade = itens.size
+                                    )
                                 }
-                            )
+
+                                gridItems(
+                                    items = itens,
+                                    key = { bebida -> bebida.id }
+                                ) { bebida ->
+                                    BebidaAdminGridCard(
+                                        bebida = bebida,
+                                        onEditar = {
+                                            bebidaEmEdicaoId = bebida.id
+                                            mostrarFormulario = true
+                                        },
+                                        onExcluir = {
+                                            bebidaParaExcluirId = bebida.id
+                                        },
+                                        onAlterarStatus = { novoStatus ->
+                                            viewModel.alterarStatus(
+                                                bebida = bebida,
+                                                ativo = novoStatus
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            bebidasPorCategoria.forEach { (categoria, itens) ->
+                                item(key = "categoria_lista_${categoria.name}") {
+                                    CategoriaCatalogoHeader(
+                                        categoria = categoria,
+                                        quantidade = itens.size
+                                    )
+                                }
+
+                                listItems(
+                                    items = itens,
+                                    key = { bebida -> bebida.id }
+                                ) { bebida ->
+                                    BebidaAdminCard(
+                                        bebida = bebida,
+                                        onEditar = {
+                                            bebidaEmEdicaoId = bebida.id
+                                            mostrarFormulario = true
+                                        },
+                                        onExcluir = {
+                                            bebidaParaExcluirId = bebida.id
+                                        },
+                                        onAlterarStatus = { novoStatus ->
+                                            viewModel.alterarStatus(
+                                                bebida = bebida,
+                                                ativo = novoStatus
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
 
 
     /*
@@ -544,13 +635,14 @@ fun BebidasAdminScreen(
                 mostrarFormulario =
                     false
 
-                bebidaEmEdicao =
+                bebidaEmEdicaoId =
                     null
             },
 
             onSalvar = {
                     nome,
                     descricao,
+                    categoria,
                     imagemUri ->
 
                 val bebidaAtual =
@@ -566,6 +658,9 @@ fun BebidasAdminScreen(
 
                             descricao =
                                 descricao,
+
+                            categoria =
+                                categoria,
 
                             imagemUri =
                                 imagemUri
@@ -584,6 +679,9 @@ fun BebidasAdminScreen(
                             descricao =
                                 descricao,
 
+                            categoria =
+                                categoria,
+
                             novaImagemUri =
                                 imagemUri
                         )
@@ -593,7 +691,7 @@ fun BebidasAdminScreen(
                 mostrarFormulario =
                     false
 
-                bebidaEmEdicao =
+                bebidaEmEdicaoId =
                     null
             }
         )
@@ -612,9 +710,17 @@ fun BebidasAdminScreen(
         AlertDialog(
             onDismissRequest = {
 
-                bebidaParaExcluir =
+                bebidaParaExcluirId =
                     null
             },
+
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false
+            ),
+
+            modifier = Modifier
+                .fillMaxWidth(0.90f)
+                .widthIn(max = 440.dp),
 
             title = {
 
@@ -642,7 +748,7 @@ fun BebidasAdminScreen(
                                 bebida
                             )
 
-                        bebidaParaExcluir =
+                        bebidaParaExcluirId =
                             null
                     },
 
@@ -668,7 +774,7 @@ fun BebidasAdminScreen(
                 TextButton(
                     onClick = {
 
-                        bebidaParaExcluir =
+                        bebidaParaExcluirId =
                             null
                     }
                 ) {
@@ -680,6 +786,200 @@ fun BebidasAdminScreen(
                 }
             }
         )
+    }
+}
+
+
+@Composable
+private fun ModoExibicaoCatalogo(
+    exibirGrade: Boolean,
+    onExibirGrade: () -> Unit,
+    onExibirLista: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (exibirGrade) {
+            Button(
+                onClick = onExibirGrade,
+                modifier = Modifier.width(104.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AdminGold,
+                    contentColor = AdminBackground
+                )
+            ) {
+                Text("Grade")
+            }
+        } else {
+            OutlinedButton(
+                onClick = onExibirGrade,
+                modifier = Modifier.width(104.dp)
+            ) {
+                Text("Grade")
+            }
+        }
+
+        if (exibirGrade) {
+            OutlinedButton(
+                onClick = onExibirLista,
+                modifier = Modifier.width(104.dp)
+            ) {
+                Text("Lista")
+            }
+        } else {
+            Button(
+                onClick = onExibirLista,
+                modifier = Modifier.width(104.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = AdminGold,
+                    contentColor = AdminBackground
+                )
+            ) {
+                Text("Lista")
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoriaCatalogoHeader(
+    categoria: CategoriaBebida,
+    quantidade: Int
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 28.dp, height = 2.dp)
+                .background(AdminGold)
+        )
+        Column {
+            Text(
+                text = categoria.titulo,
+                style = MaterialTheme.typography.titleLarge,
+                color = AdminGold
+            )
+            Text(
+                text = if (quantidade == 1) "1 bebida" else "${quantidade} bebidas",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AdminTextSecondary.copy(alpha = 0.66f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun BebidaAdminGridCard(
+    bebida: BebidaEntity,
+    onEditar: () -> Unit,
+    onExcluir: () -> Unit,
+    onAlterarStatus: (Boolean) -> Unit
+) {
+    var menuAberto by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 250.dp, max = 250.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = AdminSurface),
+        border = BorderStroke(1.dp, AdminBorder)
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(118.dp)
+                    .background(AdminSoft),
+                contentAlignment = Alignment.Center
+            ) {
+                val arquivo = bebida.imagemPath?.let(::File)
+                if (arquivo?.exists() == true) {
+                    AsyncImage(
+                        model = arquivo,
+                        contentDescription = bebida.nome,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    SemImagemAdmin()
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = bebida.nome,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = AdminText,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (bebida.descricao.isNotBlank()) {
+                        Text(
+                            text = bebida.descricao,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AdminTextSecondary.copy(alpha = 0.72f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (bebida.ativo) "Visível" else "Oculta",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (bebida.ativo) AdminGreen else AdminTextSecondary
+                    )
+                    Switch(
+                        checked = bebida.ativo,
+                        onCheckedChange = onAlterarStatus,
+                        modifier = Modifier.padding(start = 6.dp)
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        TextButton(onClick = { menuAberto = true }) {
+                            Text("Mais")
+                        }
+                        DropdownMenu(
+                            expanded = menuAberto,
+                            onDismissRequest = { menuAberto = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Editar") },
+                                onClick = {
+                                    menuAberto = false
+                                    onEditar()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Excluir", color = AdminRed) },
+                                onClick = {
+                                    menuAberto = false
+                                    onExcluir()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -766,8 +1066,9 @@ private fun BebidaAdminCard(
     }
 
     Card(
-        modifier =
-            Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 132.dp, max = 132.dp),
 
         shape =
             RoundedCornerShape(
@@ -915,6 +1216,22 @@ private fun BebidaAdminCard(
                             )
                     )
 
+
+                    Text(
+                        text = CategoriaBebida
+                            .fromKey(bebida.categoria)
+                            .titulo,
+
+                        fontSize = 12.sp,
+
+                        color = AdminGold,
+
+                        maxLines = 1,
+
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
 
                     Text(
                         text =
@@ -1180,12 +1497,13 @@ private fun FormularioBebidaDialog(
     onSalvar: (
         nome: String,
         descricao: String,
+        categoria: String,
         imagemUri: Uri?
     ) -> Unit
 ) {
 
-    var nome by remember(
-        bebida
+    var nome by rememberSaveable(
+        bebida?.id
     ) {
 
         mutableStateOf(
@@ -1194,13 +1512,22 @@ private fun FormularioBebidaDialog(
     }
 
 
-    var descricao by remember(
-        bebida
+    var descricao by rememberSaveable(
+        bebida?.id
     ) {
+        mutableStateOf(bebida?.descricao ?: "")
+    }
 
+    var categoria by rememberSaveable(
+        bebida?.id
+    ) {
         mutableStateOf(
-            bebida?.descricao ?: ""
+            bebida?.categoria ?: CategoriaBebida.padrao.name
         )
+    }
+
+    var menuCategoriaAberto by rememberSaveable {
+        mutableStateOf(false)
     }
 
 
@@ -1208,8 +1535,8 @@ private fun FormularioBebidaDialog(
      * Só representa uma NOVA imagem
      * escolhida nesta edição.
      */
-    var imagemSelecionada by remember(
-        bebida
+    var imagemSelecionada by rememberSaveable(
+        bebida?.id
     ) {
 
         mutableStateOf<Uri?>(
@@ -1240,6 +1567,15 @@ private fun FormularioBebidaDialog(
     AlertDialog(
         onDismissRequest =
             onCancelar,
+
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        ),
+
+        modifier = Modifier
+            .fillMaxWidth(0.92f)
+            .widthIn(max = 560.dp)
+            .imePadding(),
 
         title = {
 
@@ -1287,6 +1623,12 @@ private fun FormularioBebidaDialog(
         text = {
 
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(
+                        rememberScrollState()
+                    ),
+
                 verticalArrangement =
                     Arrangement.spacedBy(
                         15.dp
@@ -1300,7 +1642,7 @@ private fun FormularioBebidaDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(
-                            210.dp
+                            170.dp
                         )
                         .clip(
                             RoundedCornerShape(
@@ -1448,6 +1790,38 @@ private fun FormularioBebidaDialog(
                 )
 
 
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedButton(
+                        onClick = { menuCategoriaAberto = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Categoria: " +
+                                CategoriaBebida.fromKey(categoria).titulo
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = menuCategoriaAberto,
+                        onDismissRequest = {
+                            menuCategoriaAberto = false
+                        }
+                    ) {
+                        CategoriaBebida.entries.forEach { opcao ->
+                            DropdownMenuItem(
+                                text = { Text(opcao.titulo) },
+                                onClick = {
+                                    categoria = opcao.name
+                                    menuCategoriaAberto = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+
                 /*
                  * DESCRIÇÃO
                  */
@@ -1495,6 +1869,7 @@ private fun FormularioBebidaDialog(
                     onSalvar(
                         nome,
                         descricao,
+                        categoria,
                         imagemSelecionada
                     )
                 },

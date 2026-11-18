@@ -4,16 +4,24 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -23,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -33,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +53,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cardapiodigital.data.entity.CardapioEntity
+import com.example.cardapiodigital.ui.theme.AppBlack
+import com.example.cardapiodigital.ui.theme.AppError
+import com.example.cardapiodigital.ui.theme.AppGold
+import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
+import com.example.cardapiodigital.ui.theme.AppOutline
+import com.example.cardapiodigital.ui.theme.AppSuccess
+import com.example.cardapiodigital.ui.theme.AppSurface
+import com.example.cardapiodigital.ui.theme.AppWhite
+import com.example.cardapiodigital.ui.theme.AppWindowSize
+import com.example.cardapiodigital.ui.theme.appPagePadding
+import com.example.cardapiodigital.ui.theme.appWindowSize
 import com.example.cardapiodigital.viewmodel.CardapioViewModel
 
 
@@ -52,35 +73,15 @@ import com.example.cardapiodigital.viewmodel.CardapioViewModel
  * =========================================================
  */
 
-private val AdminBackground =
-    Color(0xFF050505)
-
-private val AdminSurface =
-    Color(0xFF111111)
-
-private val AdminBorder =
-    Color(0xFF3A3123)
-
-private val AdminText =
-    Color(0xFFC6A15B)
-
-private val AdminTextSecondary =
-    Color(0xFFFFFFFF)
-
-private val AdminDark =
-    Color(0xFFC6A15B)
-
-private val AdminGold =
-    Color(0xFFC6A15B)
-
-private val AdminSoft =
-    Color(0xFF191919)
-
-private val AdminGreen =
-    Color(0xFF3E7652)
-
-private val AdminRed =
-    Color(0xFFD45A5A)
+private val AdminBackground = AppBlack
+private val AdminSurface = AppSurface
+private val AdminBorder = AppOutline
+private val AdminText = AppWhite
+private val AdminTextSecondary = AppWhite
+private val AdminDark = AppGold
+private val AdminGold = AppGold
+private val AdminGreen = AppSuccess
+private val AdminRed = AppError
 
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,21 +95,27 @@ fun CardapiosAdminScreen(
     val cardapios by
     viewModel.cardapios.collectAsStateWithLifecycle()
 
-    var busca by remember {
+    var busca by rememberSaveable {
         mutableStateOf("")
     }
 
-    var mostrarFormulario by remember {
+    var mostrarFormulario by rememberSaveable {
         mutableStateOf(false)
     }
 
-    var cardapioEmEdicao by remember {
-        mutableStateOf<CardapioEntity?>(null)
+    var cardapioEmEdicaoId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
 
-    var cardapioParaExcluir by remember {
-        mutableStateOf<CardapioEntity?>(null)
+    var cardapioParaExcluirId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
+
+    val cardapioEmEdicao =
+        cardapios.firstOrNull { it.id == cardapioEmEdicaoId }
+
+    val cardapioParaExcluir =
+        cardapios.firstOrNull { it.id == cardapioParaExcluirId }
 
 
     /*
@@ -157,14 +164,9 @@ fun CardapiosAdminScreen(
                 title = {
 
                     Text(
-                        text =
-                            "Gerenciamento de cardápios",
-
-                        color =
-                            AdminText,
-
-                        fontWeight =
-                            FontWeight.SemiBold
+                        text = "Cardápios",
+                        color = AdminText,
+                        style = MaterialTheme.typography.titleLarge
                     )
                 },
 
@@ -176,11 +178,8 @@ fun CardapiosAdminScreen(
                     ) {
 
                         Text(
-                            text =
-                                "← Voltar",
-
-                            color =
-                                AdminText
+                            text = "Voltar",
+                            color = AdminGold
                         )
                     }
                 }
@@ -188,17 +187,27 @@ fun CardapiosAdminScreen(
         }
     ) { paddingValues ->
 
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(
-                    paddingValues
-                )
-                .padding(
-                    horizontal = 42.dp,
-                    vertical = 20.dp
-                )
+                .padding(paddingValues)
         ) {
+
+            val layoutLargo =
+                appWindowSize(maxWidth) != AppWindowSize.Compact
+
+            val paddingHorizontal = appPagePadding(maxWidth)
+
+            Column(
+                modifier = Modifier
+                    .widthIn(max = AppMaxContentWidth)
+                    .fillMaxSize()
+                    .align(Alignment.TopCenter)
+                    .padding(
+                        horizontal = paddingHorizontal,
+                        vertical = 18.dp
+                    )
+            ) {
 
             /*
              * =================================================
@@ -220,19 +229,9 @@ fun CardapiosAdminScreen(
                 ) {
 
                     Text(
-                        text =
-                            "ORGANIZAÇÃO",
-
-                        fontSize = 11.sp,
-
-                        letterSpacing =
-                            1.6.sp,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            AdminGold
+                        text = "Organização por evento",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = AdminGold
                     )
 
 
@@ -245,16 +244,9 @@ fun CardapiosAdminScreen(
 
 
                     Text(
-                        text =
-                            "Cardápios",
-
-                        fontSize = 32.sp,
-
-                        fontWeight =
-                            FontWeight.Bold,
-
-                        color =
-                            AdminText
+                        text = "Cardápios",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = AdminText
                     )
 
 
@@ -268,7 +260,7 @@ fun CardapiosAdminScreen(
 
                     Text(
                         text =
-                            "Monte diferentes seleções de bebidas e escolha qual será exibida no tablet.",
+                            "Escolha categorias, ajuste as bebidas de cada festa e defina o cardápio exibido.",
 
                         fontSize = 15.sp,
 
@@ -281,7 +273,7 @@ fun CardapiosAdminScreen(
                 Button(
                     onClick = {
 
-                        cardapioEmEdicao =
+                        cardapioEmEdicaoId =
                             null
 
                         mostrarFormulario =
@@ -304,8 +296,7 @@ fun CardapiosAdminScreen(
                 ) {
 
                     Text(
-                        text =
-                            "+ Novo cardápio",
+                        text = "Novo cardápio",
 
                         fontWeight =
                             FontWeight.SemiBold
@@ -322,60 +313,115 @@ fun CardapiosAdminScreen(
             )
 
 
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
+            if (layoutLargo) {
 
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                OutlinedTextField(
-                    value =
-                        busca,
-
-                    onValueChange = {
-                        busca = it
-                    },
-
+                Row(
                     modifier =
-                        Modifier.weight(1.35f),
+                        Modifier.fillMaxWidth(),
 
-                    label = {
-                        Text("Buscar cardápio")
-                    },
+                    verticalAlignment =
+                        Alignment.CenterVertically
+                ) {
 
-                    placeholder = {
-                        Text("Nome ou descrição")
-                    },
+                    OutlinedTextField(
+                        value =
+                            busca,
 
-                    singleLine =
-                        true,
+                        onValueChange = {
+                            busca = it
+                        },
 
-                    shape =
-                        RoundedCornerShape(12.dp)
-                )
+                        modifier =
+                            Modifier.weight(1.35f),
+
+                        label = {
+                            Text("Buscar cardápio")
+                        },
+
+                        placeholder = {
+                            Text("Nome ou descrição")
+                        },
+
+                        singleLine =
+                            true,
+
+                        shape =
+                            RoundedCornerShape(12.dp)
+                    )
 
 
-                Spacer(
+                    Spacer(
+                        modifier =
+                            Modifier.width(16.dp)
+                    )
+
+
+                    ResumoCardapiosCompacto(
+                        total =
+                            cardapios.size,
+
+                        personalizados =
+                            personalizados,
+
+                        ativo =
+                            cardapioAtivo?.nome,
+
+                        modifier =
+                            Modifier.weight(1f)
+                    )
+                }
+
+            } else {
+
+                Column(
                     modifier =
-                        Modifier.width(16.dp)
-                )
+                        Modifier.fillMaxWidth(),
+
+                    verticalArrangement =
+                        Arrangement.spacedBy(10.dp)
+                ) {
+
+                    OutlinedTextField(
+                        value =
+                            busca,
+
+                        onValueChange = {
+                            busca = it
+                        },
+
+                        modifier =
+                            Modifier.fillMaxWidth(),
+
+                        label = {
+                            Text("Buscar cardápio")
+                        },
+
+                        placeholder = {
+                            Text("Nome ou descrição")
+                        },
+
+                        singleLine =
+                            true,
+
+                        shape =
+                            RoundedCornerShape(12.dp)
+                    )
 
 
-                ResumoCardapiosCompacto(
-                    total =
-                        cardapios.size,
+                    ResumoCardapiosCompacto(
+                        total =
+                            cardapios.size,
 
-                    personalizados =
-                        personalizados,
+                        personalizados =
+                            personalizados,
 
-                    ativo =
-                        cardapioAtivo?.nome,
+                        ativo =
+                            cardapioAtivo?.nome,
 
-                    modifier =
-                        Modifier.weight(1f)
-                )
+                        modifier =
+                            Modifier.fillMaxWidth()
+                    )
+                }
             }
 
 
@@ -400,7 +446,7 @@ fun CardapiosAdminScreen(
                     EstadoVazioCardapios(
                         onCadastrar = {
 
-                            cardapioEmEdicao =
+                            cardapioEmEdicaoId =
                                 null
 
                             mostrarFormulario =
@@ -461,11 +507,11 @@ fun CardapiosAdminScreen(
 
                 else -> {
 
-                    LazyColumn(
-                        verticalArrangement =
-                            Arrangement.spacedBy(
-                                12.dp
-                            )
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(minSize = 300.dp),
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
 
                         items(
@@ -499,8 +545,8 @@ fun CardapiosAdminScreen(
 
                                 onEditar = {
 
-                                    cardapioEmEdicao =
-                                        cardapio
+                                    cardapioEmEdicaoId =
+                                        cardapio.id
 
                                     mostrarFormulario =
                                         true
@@ -510,8 +556,8 @@ fun CardapiosAdminScreen(
 
                                     if (!cardapio.fixo) {
 
-                                        cardapioParaExcluir =
-                                            cardapio
+                                        cardapioParaExcluirId =
+                                            cardapio.id
                                     }
                                 }
                             )
@@ -521,6 +567,7 @@ fun CardapiosAdminScreen(
             }
         }
     }
+}
 
 
     /*
@@ -540,7 +587,7 @@ fun CardapiosAdminScreen(
                 mostrarFormulario =
                     false
 
-                cardapioEmEdicao =
+                cardapioEmEdicaoId =
                     null
             },
 
@@ -582,7 +629,7 @@ fun CardapiosAdminScreen(
                 mostrarFormulario =
                     false
 
-                cardapioEmEdicao =
+                cardapioEmEdicaoId =
                     null
             }
         )
@@ -601,9 +648,17 @@ fun CardapiosAdminScreen(
         AlertDialog(
             onDismissRequest = {
 
-                cardapioParaExcluir =
+                cardapioParaExcluirId =
                     null
             },
+
+            properties = DialogProperties(
+                usePlatformDefaultWidth = false
+            ),
+
+            modifier = Modifier
+                .fillMaxWidth(0.90f)
+                .widthIn(max = 440.dp),
 
             title = {
 
@@ -631,7 +686,7 @@ fun CardapiosAdminScreen(
                                 cardapio
                             )
 
-                        cardapioParaExcluir =
+                        cardapioParaExcluirId =
                             null
                     },
 
@@ -657,7 +712,7 @@ fun CardapiosAdminScreen(
                 TextButton(
                     onClick = {
 
-                        cardapioParaExcluir =
+                        cardapioParaExcluirId =
                             null
                     }
                 ) {
@@ -770,8 +825,9 @@ private fun CardapioAdminCard(
 
 
     Card(
-        modifier =
-            Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 184.dp, max = 184.dp),
 
         shape =
             RoundedCornerShape(
@@ -945,12 +1001,7 @@ private fun CardapioAdminCard(
             }
 
 
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        15.dp
-                    )
-            )
+            Spacer(modifier = Modifier.weight(1f))
 
 
             /*
@@ -985,7 +1036,7 @@ private fun CardapioAdminCard(
 
                     Text(
                         text =
-                            "Abrir bebidas",
+                            "Configurar categorias",
 
                         fontWeight =
                             FontWeight.SemiBold
@@ -1210,7 +1261,7 @@ private fun EstadoVazioCardapios(
 
                 Text(
                     text =
-                        "Crie um cardápio para começar a organizar suas bebidas.",
+                        "Crie um cardápio para começar a organizar as categorias da festa.",
 
                     fontSize = 14.sp,
 
@@ -1262,8 +1313,8 @@ private fun FormularioCardapioDialog(
     ) -> Unit
 ) {
 
-    var nome by remember(
-        cardapio
+    var nome by rememberSaveable(
+        cardapio?.id
     ) {
 
         mutableStateOf(
@@ -1272,8 +1323,8 @@ private fun FormularioCardapioDialog(
     }
 
 
-    var descricao by remember(
-        cardapio
+    var descricao by rememberSaveable(
+        cardapio?.id
     ) {
 
         mutableStateOf(
@@ -1289,6 +1340,15 @@ private fun FormularioCardapioDialog(
     AlertDialog(
         onDismissRequest =
             onCancelar,
+
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false
+        ),
+
+        modifier = Modifier
+            .fillMaxWidth(0.92f)
+            .widthIn(max = 560.dp)
+            .imePadding(),
 
         title = {
 
@@ -1327,7 +1387,7 @@ private fun FormularioCardapioDialog(
 
                         } else {
 
-                            "Crie uma nova seleção personalizada de bebidas."
+                            "Crie um cardápio de categorias e bebidas para a festa."
                         },
 
                     fontSize = 13.sp,
@@ -1341,6 +1401,12 @@ private fun FormularioCardapioDialog(
         text = {
 
             Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(
+                        rememberScrollState()
+                    ),
+
                 verticalArrangement =
                     Arrangement.spacedBy(
                         15.dp

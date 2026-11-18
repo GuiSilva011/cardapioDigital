@@ -5,155 +5,69 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.cardapiodigital.data.database.AppDatabase
 import com.example.cardapiodigital.data.entity.BebidaEntity
+import com.example.cardapiodigital.data.entity.CategoriaBebida
 import com.example.cardapiodigital.data.entity.CardapioEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
 
 class CardapioViewModel(
     application: Application
 ) : AndroidViewModel(application) {
 
-    /*
-     * ======================================================
-     * BANCO
-     * ======================================================
-     */
-
-    private val database =
-        AppDatabase.getDatabase(application)
-
-
-    /*
-     * DAOs
-     */
-
-    private val cardapioDao =
-        database.cardapioDao()
-
-    private val bebidaDao =
-        database.bebidaDao()
-
-    private val cardapioBebidaDao =
-        database.cardapioBebidaDao()
-
-
-    /*
-     * ======================================================
-     * CARDÁPIO PÚBLICO
-     * ======================================================
-     */
+    private val database = AppDatabase.getDatabase(application)
+    private val cardapioDao = database.cardapioDao()
+    private val bebidaDao = database.bebidaDao()
+    private val cardapioBebidaDao = database.cardapioBebidaDao()
 
     private val _bebidasCardapioAtivo =
-        MutableStateFlow<List<BebidaEntity>>(
-            emptyList()
+        MutableStateFlow<List<BebidaEntity>>(emptyList())
+    val bebidasCardapioAtivo = _bebidasCardapioAtivo.asStateFlow()
+
+    val cardapios = cardapioDao
+        .listarTodos()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
         )
 
-    val bebidasCardapioAtivo =
-        _bebidasCardapioAtivo.asStateFlow()
-
-
-    /*
-     * ======================================================
-     * TODOS OS CARDÁPIOS
-     * ======================================================
-     */
-
-    val cardapios =
-        cardapioDao
-            .listarTodos()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = emptyList()
-            )
-
-
-    /*
-     * ======================================================
-     * CARDÁPIO ATIVO
-     * ======================================================
-     */
-
-    val cardapioAtivo =
-        cardapioDao
-            .observarCardapioAtivo()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
-
-    /*
-     * ======================================================
-     * TODAS AS BEBIDAS CADASTRADAS
-     * ======================================================
-     */
-
-    val bebidasDisponiveis =
-        bebidaDao
-            .listarTodas()
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = emptyList()
-            )
-
-
-    /*
-     * ======================================================
-     * BEBIDAS SELECIONADAS
-     * ======================================================
-     */
-
-    private val _bebidasSelecionadas =
-        MutableStateFlow<Set<Long>>(
-            emptySet()
+    val cardapioAtivo = cardapioDao
+        .observarCardapioAtivo()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
         )
 
-    val bebidasSelecionadas =
-        _bebidasSelecionadas.asStateFlow()
+    val bebidasDisponiveis = bebidaDao
+        .listarTodas()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
+    private val _categoriasSelecionadas =
+        MutableStateFlow<Set<String>>(emptySet())
+    val categoriasSelecionadas = _categoriasSelecionadas.asStateFlow()
 
-    /*
-     * ======================================================
-     * INICIALIZAÇÃO
-     * ======================================================
-     */
+    private val _bebidasExcluidas =
+        MutableStateFlow<Set<Long>>(emptySet())
+    val bebidasExcluidas = _bebidasExcluidas.asStateFlow()
 
     init {
-
         garantirCardapioFixo()
-
         observarBebidasCardapioAtivo()
     }
 
-
-    /*
-     * ======================================================
-     * GARANTIR CARDÁPIO FIXO
-     * ======================================================
-     */
-
     private fun garantirCardapioFixo() {
-
         viewModelScope.launch {
-
-            val cardapioFixo =
-                cardapioDao
-                    .buscarCardapioFixo()
-
-
-            if (cardapioFixo == null) {
-
+            if (cardapioDao.buscarCardapioFixo() == null) {
                 cardapioDao.inserir(
-
                     CardapioEntity(
                         nome = "Cardápio Fixo",
                         descricao = "Cardápio principal",
@@ -165,37 +79,15 @@ class CardapioViewModel(
         }
     }
 
-
-    /*
-     * ======================================================
-     * CRIAR CARDÁPIO
-     * ======================================================
-     */
-
-    fun criarCardapio(
-        nome: String,
-        descricao: String
-    ) {
-
-        val nomeLimpo =
-            nome.trim()
-
-        val descricaoLimpa =
-            descricao.trim()
-
-
-        if (nomeLimpo.isBlank()) {
-            return
-        }
-
+    fun criarCardapio(nome: String, descricao: String) {
+        val nomeLimpo = nome.trim()
+        if (nomeLimpo.isBlank()) return
 
         viewModelScope.launch {
-
             cardapioDao.inserir(
-
                 CardapioEntity(
                     nome = nomeLimpo,
-                    descricao = descricaoLimpa,
+                    descricao = descricao.trim(),
                     fixo = false,
                     ativo = false
                 )
@@ -203,294 +95,121 @@ class CardapioViewModel(
         }
     }
 
-
-    /*
-     * ======================================================
-     * EDITAR CARDÁPIO
-     * ======================================================
-     */
-
     fun editarCardapio(
         cardapio: CardapioEntity,
         nome: String,
         descricao: String
     ) {
-
-        val nomeLimpo =
-            nome.trim()
-
-        val descricaoLimpa =
-            descricao.trim()
-
-
-        if (nomeLimpo.isBlank()) {
-            return
-        }
-
+        val nomeLimpo = nome.trim()
+        if (nomeLimpo.isBlank()) return
 
         viewModelScope.launch {
-
             cardapioDao.atualizar(
-
                 cardapio.copy(
                     nome = nomeLimpo,
-                    descricao = descricaoLimpa
+                    descricao = descricao.trim()
                 )
             )
         }
     }
 
-
-    /*
-     * ======================================================
-     * ATIVAR CARDÁPIO
-     * ======================================================
-     */
-
-    fun ativarCardapio(
-        cardapioId: Long
-    ) {
-
+    fun ativarCardapio(cardapioId: Long) {
         viewModelScope.launch {
-
-            cardapioDao
-                .ativarCardapio(
-                    cardapioId
-                )
+            cardapioDao.ativarCardapio(cardapioId)
         }
     }
 
-
-    /*
-     * ======================================================
-     * EXCLUIR CARDÁPIO
-     * ======================================================
-     *
-     * O cardápio fixo nunca pode ser excluído.
-     *
-     * Se o cardápio excluído estiver ativo,
-     * ativamos automaticamente o cardápio fixo.
-     */
-
-    fun excluirCardapio(
-        cardapio: CardapioEntity
-    ) {
-
-        if (cardapio.fixo) {
-            return
-        }
-
+    fun excluirCardapio(cardapio: CardapioEntity) {
+        if (cardapio.fixo) return
 
         viewModelScope.launch {
-
-            val estavaAtivo =
-                cardapio.ativo
-
-
-            /*
-             * Exclui somente cardápios
-             * personalizados.
-             */
-
-            cardapioDao
-                .excluirPersonalizado(
-                    cardapio.id
-                )
-
-
-            /*
-             * Se o cardápio excluído
-             * era justamente o ativo,
-             * voltamos para o fixo.
-             */
+            val estavaAtivo = cardapio.ativo
+            cardapioDao.excluirPersonalizado(cardapio.id)
 
             if (estavaAtivo) {
-
-                val cardapioFixo =
-                    cardapioDao
-                        .buscarCardapioFixo()
-
-
-                if (cardapioFixo != null) {
-
-                    cardapioDao
-                        .ativarCardapio(
-                            cardapioFixo.id
-                        )
+                cardapioDao.buscarCardapioFixo()?.let {
+                    cardapioDao.ativarCardapio(it.id)
                 }
             }
         }
     }
 
-
-    /*
-     * ======================================================
-     * BEBIDAS DO CARDÁPIO
-     * ======================================================
-     */
-
-
-    /*
-     * ======================================================
-     * CARREGAR BEBIDAS DO CARDÁPIO
-     * ======================================================
-     */
-
-    fun carregarBebidasDoCardapio(
-        cardapioId: Long
-    ) {
-
-        /*
-         * Primeiro limpamos a seleção
-         * do cardápio anterior.
-         */
-
-        _bebidasSelecionadas.value =
-            emptySet()
-
+    fun carregarConfiguracaoCardapio(cardapioId: Long) {
+        _categoriasSelecionadas.value = emptySet()
+        _bebidasExcluidas.value = emptySet()
 
         viewModelScope.launch {
-
-            val ids =
-                cardapioBebidaDao
-                    .listarIdsBebidas(
-                        cardapioId
-                    )
-
-
-            _bebidasSelecionadas.value =
-                ids.toSet()
+            _categoriasSelecionadas.value =
+                cardapioBebidaDao.listarCategorias(cardapioId).toSet()
+            _bebidasExcluidas.value =
+                cardapioBebidaDao.listarIdsBebidasExcluidas(cardapioId).toSet()
         }
     }
 
-
-    /*
-     * ======================================================
-     * MARCAR / DESMARCAR BEBIDA
-     * ======================================================
-     */
-
-    fun alterarSelecaoBebida(
-        bebidaId: Long,
+    fun alterarSelecaoCategoria(
+        categoria: String,
         selecionada: Boolean
     ) {
-
-        val novaSelecao =
-            _bebidasSelecionadas
-                .value
-                .toMutableSet()
-
-
-        if (selecionada) {
-
-            novaSelecao.add(
-                bebidaId
-            )
-
-        } else {
-
-            novaSelecao.remove(
-                bebidaId
-            )
-        }
-
-
-        _bebidasSelecionadas.value =
-            novaSelecao
+        _categoriasSelecionadas.value =
+            _categoriasSelecionadas.value.toMutableSet().apply {
+                if (selecionada) add(categoria) else remove(categoria)
+            }
     }
 
+    fun alterarDisponibilidadeBebida(
+        bebidaId: Long,
+        habilitada: Boolean
+    ) {
+        _bebidasExcluidas.value =
+            _bebidasExcluidas.value.toMutableSet().apply {
+                if (habilitada) remove(bebidaId) else add(bebidaId)
+            }
+    }
 
-    /*
-     * ======================================================
-     * SALVAR BEBIDAS DO CARDÁPIO
-     * ======================================================
-     */
-
-    fun salvarBebidasDoCardapio(
+    fun salvarConfiguracaoCardapio(
         cardapioId: Long,
         aoConcluir: () -> Unit
     ) {
-
         viewModelScope.launch {
+            val categoriasOrdenadas = CategoriaBebida.entries
+                .map { it.name }
+                .filter { it in _categoriasSelecionadas.value }
 
-            /*
-             * Mantemos a ordem em que
-             * as bebidas aparecem no catálogo.
-             */
+            val categoriasAtivas = categoriasOrdenadas.toSet()
+            val exclusoesValidas = bebidasDisponiveis.value
+                .filter {
+                    it.categoria in categoriasAtivas &&
+                        it.id in _bebidasExcluidas.value
+                }
+                .map { it.id }
 
-            val idsOrdenados =
-                bebidasDisponiveis
-                    .value
-                    .filter { bebida ->
-
-                        _bebidasSelecionadas
-                            .value
-                            .contains(
-                                bebida.id
-                            )
-                    }
-                    .map { bebida ->
-
-                        bebida.id
-                    }
-
-
-            cardapioBebidaDao
-                .substituirBebidasDoCardapio(
-
-                    cardapioId =
-                        cardapioId,
-
-                    bebidaIds =
-                        idsOrdenados
-                )
-
-
+            cardapioBebidaDao.substituirConfiguracaoCardapio(
+                cardapioId = cardapioId,
+                categorias = categoriasOrdenadas,
+                bebidaIdsExcluidas = exclusoesValidas
+            )
             aoConcluir()
         }
     }
 
-
-
-    fun limparSelecaoBebidas() {
-
-        _bebidasSelecionadas.value =
-            emptySet()
+    fun limparConfiguracaoCardapio() {
+        _categoriasSelecionadas.value = emptySet()
+        _bebidasExcluidas.value = emptySet()
     }
 
-
     private fun observarBebidasCardapioAtivo() {
-
         viewModelScope.launch {
-
-            cardapioDao
-                .observarCardapioAtivo()
-                .collectLatest { cardapio ->
-
-                    if (cardapio == null) {
-
-                        _bebidasCardapioAtivo.value =
-                            emptyList()
-
-                        return@collectLatest
-                    }
-
-
-                    /*
-                     * Observa as bebidas
-                     * do cardápio ativo.
-                     */
-
+            cardapioDao.observarCardapioAtivo().collectLatest { cardapio ->
+                if (cardapio == null) {
+                    _bebidasCardapioAtivo.value = emptyList()
+                } else {
                     cardapioBebidaDao
-                        .listarBebidasDoCardapio(
-                            cardapio.id
-                        )
+                        .listarBebidasDoCardapio(cardapio.id)
                         .collect { bebidas ->
-
-                            _bebidasCardapioAtivo.value =
-                                bebidas
+                            _bebidasCardapioAtivo.value = bebidas
                         }
                 }
+            }
         }
     }
 }

@@ -43,7 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -72,7 +71,6 @@ import com.example.cardapiodigital.ui.theme.AppError
 import com.example.cardapiodigital.ui.theme.AppGold
 import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
 import com.example.cardapiodigital.ui.theme.AppOutline
-import com.example.cardapiodigital.ui.theme.AppSuccess
 import com.example.cardapiodigital.ui.theme.AppSurface
 import com.example.cardapiodigital.ui.theme.AppSurfaceVariant
 import com.example.cardapiodigital.ui.theme.AppWhite
@@ -97,7 +95,6 @@ private val AdminTextSecondary = AppWhite
 private val AdminDark = AppGold
 private val AdminGold = AppGold
 private val AdminSoft = AppSurfaceVariant
-private val AdminGreen = AppSuccess
 private val AdminRed = AppError
 
 
@@ -153,12 +150,6 @@ fun BebidasAdminScreen(
                         busca,
                         ignoreCase = true
                     )
-        }
-
-
-    val quantidadeAtivas =
-        bebidas.count {
-            it.ativo
         }
 
 
@@ -373,10 +364,6 @@ fun BebidasAdminScreen(
                     ResumoBebidasCompacto(
                         total =
                             bebidas.size,
-
-                        ativas =
-                            quantidadeAtivas,
-
                         modifier =
                             Modifier.weight(1f)
                     )
@@ -422,10 +409,6 @@ fun BebidasAdminScreen(
                     ResumoBebidasCompacto(
                         total =
                             bebidas.size,
-
-                        ativas =
-                            quantidadeAtivas,
-
                         modifier =
                             Modifier.fillMaxWidth()
                     )
@@ -563,12 +546,6 @@ fun BebidasAdminScreen(
                                         },
                                         onExcluir = {
                                             bebidaParaExcluirId = bebida.id
-                                        },
-                                        onAlterarStatus = { novoStatus ->
-                                            viewModel.alterarStatus(
-                                                bebida = bebida,
-                                                ativo = novoStatus
-                                            )
                                         }
                                     )
                                 }
@@ -599,12 +576,6 @@ fun BebidasAdminScreen(
                                         },
                                         onExcluir = {
                                             bebidaParaExcluirId = bebida.id
-                                        },
-                                        onAlterarStatus = { novoStatus ->
-                                            viewModel.alterarStatus(
-                                                bebida = bebida,
-                                                ativo = novoStatus
-                                            )
                                         }
                                     )
                                 }
@@ -879,8 +850,7 @@ private fun CategoriaCatalogoHeader(
 private fun BebidaAdminGridCard(
     bebida: BebidaEntity,
     onEditar: () -> Unit,
-    onExcluir: () -> Unit,
-    onAlterarStatus: (Boolean) -> Unit
+    onExcluir: () -> Unit
 ) {
     var menuAberto by remember { mutableStateOf(false) }
 
@@ -942,16 +912,6 @@ private fun BebidaAdminGridCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = if (bebida.ativo) "Visível" else "Oculta",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (bebida.ativo) AdminGreen else AdminTextSecondary
-                    )
-                    Switch(
-                        checked = bebida.ativo,
-                        onCheckedChange = onAlterarStatus,
-                        modifier = Modifier.padding(start = 6.dp)
-                    )
                     Spacer(Modifier.weight(1f))
                     Box {
                         TextButton(onClick = { menuAberto = true }) {
@@ -987,7 +947,6 @@ private fun BebidaAdminGridCard(
 @Composable
 private fun ResumoBebidasCompacto(
     total: Int,
-    ativas: Int,
     modifier: Modifier = Modifier
 ) {
 
@@ -1030,24 +989,6 @@ private fun ResumoBebidasCompacto(
             )
 
 
-            Spacer(
-                modifier =
-                    Modifier.height(4.dp)
-            )
-
-
-            Text(
-                text =
-                    "$ativas ativas  •  ${total - ativas} inativas",
-
-                fontSize = 13.sp,
-
-                fontWeight =
-                    FontWeight.SemiBold,
-
-                color =
-                    AdminGreen
-            )
         }
     }
 }
@@ -1057,8 +998,7 @@ private fun ResumoBebidasCompacto(
 private fun BebidaAdminCard(
     bebida: BebidaEntity,
     onEditar: () -> Unit,
-    onExcluir: () -> Unit,
-    onAlterarStatus: (Boolean) -> Unit
+    onExcluir: () -> Unit
 ) {
 
     var menuAberto by remember {
@@ -1258,49 +1198,6 @@ private fun BebidaAdminCard(
                 modifier =
                     Modifier.width(
                         16.dp
-                    )
-            )
-
-
-            /*
-             * STATUS
-             */
-            Column(
-                horizontalAlignment =
-                    Alignment.CenterHorizontally
-            ) {
-
-                Text(
-                    text =
-                        if (
-                            bebida.ativo
-                        ) {
-                            "Visível"
-                        } else {
-                            "Oculta"
-                        },
-
-                    fontSize = 11.sp,
-
-                    color =
-                        AdminTextSecondary
-                )
-
-
-                Switch(
-                    checked =
-                        bebida.ativo,
-
-                    onCheckedChange =
-                        onAlterarStatus
-                )
-            }
-
-
-            Spacer(
-                modifier =
-                    Modifier.width(
-                        14.dp
                     )
             )
 

@@ -90,7 +90,7 @@ fun SelecionarBebidasCardapioScreen(
             it.descricao.contains(busca, ignoreCase = true)
     }
     val quantidadeVisiveis = bebidasDasCategorias.count {
-        it.ativo && it.id !in bebidasExcluidas
+        it.id !in bebidasExcluidas
     }
 
     fun cancelar() {
@@ -187,7 +187,7 @@ fun SelecionarBebidasCardapioScreen(
                         categoria = categoria,
                         selecionada = categoria.name in categoriasSelecionadas,
                         quantidadeBebidas = bebidas.count {
-                            it.categoria == categoria.name && it.ativo
+                            it.categoria == categoria.name
                         },
                         onAlterarSelecao = {
                             viewModel.alterarSelecaoCategoria(
@@ -245,17 +245,15 @@ fun SelecionarBebidasCardapioScreen(
                     }
                 } else {
                     items(bebidasFiltradas, key = { it.id }) { bebida ->
-                        val habilitada = bebida.ativo && bebida.id !in bebidasExcluidas
+                        val habilitada = bebida.id !in bebidasExcluidas
                         BebidaSelecaoCard(
                             bebida = bebida,
                             habilitadaNoCardapio = habilitada,
                             onAlterarDisponibilidade = {
-                                if (bebida.ativo) {
-                                    viewModel.alterarDisponibilidadeBebida(
-                                        bebidaId = bebida.id,
-                                        habilitada = !habilitada
-                                    )
-                                }
+                                viewModel.alterarDisponibilidadeBebida(
+                                    bebidaId = bebida.id,
+                                    habilitada = !habilitada
+                                )
                             }
                         )
                     }
@@ -323,7 +321,7 @@ private fun BebidaSelecaoCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = bebida.ativo, onClick = onAlterarDisponibilidade),
+            .clickable(onClick = onAlterarDisponibilidade),
         colors = CardDefaults.cardColors(containerColor = AppSurface),
         border = BorderStroke(1.dp, if (habilitadaNoCardapio) AppGold else AppOutline),
         shape = RoundedCornerShape(10.dp)
@@ -367,13 +365,9 @@ private fun BebidaSelecaoCard(
                     color = AppMuted,
                     style = MaterialTheme.typography.bodyMedium
                 )
-                if (!bebida.ativo) {
-                    Text("Inativa no catálogo", color = AppMuted, style = MaterialTheme.typography.labelMedium)
-                }
             }
             Checkbox(
                 checked = habilitadaNoCardapio,
-                enabled = bebida.ativo,
                 onCheckedChange = { onAlterarDisponibilidade() }
             )
         }

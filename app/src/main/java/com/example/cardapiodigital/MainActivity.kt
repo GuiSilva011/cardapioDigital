@@ -212,10 +212,6 @@ fun AplicativoCardapio() {
 
                 onVoltarMenu = {
                     telaAtual = "inicio"
-                },
-
-                onAbrirAdministracao = {
-                    mostrarDialogAcessoAdmin = true
                 }
             )
         }

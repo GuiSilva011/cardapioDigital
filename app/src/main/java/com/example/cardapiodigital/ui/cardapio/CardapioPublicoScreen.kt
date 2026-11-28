@@ -98,8 +98,7 @@ private val DouradoSuave = AppGoldSoft
 @Composable
 fun CardapioPublicoScreen(
     viewModel: CardapioViewModel,
-    onVoltarMenu: () -> Unit,
-    onAbrirAdministracao: () -> Unit
+    onVoltarMenu: () -> Unit
 ) {
 
     val cardapioAtivo by
@@ -223,10 +222,7 @@ fun CardapioPublicoScreen(
                                 ?: "",
 
                         onVoltarMenu =
-                            onVoltarMenu,
-
-                        onAbrirAdministracao =
-                            onAbrirAdministracao
+                            onVoltarMenu
                     )
 
 
@@ -359,8 +355,7 @@ fun CardapioPublicoScreen(
 private fun CardapioHeader(
     nomeCardapio: String,
     descricao: String,
-    onVoltarMenu: () -> Unit,
-    onAbrirAdministracao: () -> Unit
+    onVoltarMenu: () -> Unit
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -385,7 +380,6 @@ private fun CardapioHeader(
                 TituloCardapio(nomeCardapio, descricao)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AcaoCardapioHeader("Menu", onVoltarMenu)
-                    AcaoCardapioHeader("Administrar", onAbrirAdministracao)
                 }
             } else {
                 Row(
@@ -399,7 +393,6 @@ private fun CardapioHeader(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AcaoCardapioHeader("Menu", onVoltarMenu)
-                        AcaoCardapioHeader("Administrar", onAbrirAdministracao)
                     }
                 }
             }

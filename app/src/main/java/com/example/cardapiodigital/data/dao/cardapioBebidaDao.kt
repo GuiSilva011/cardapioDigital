@@ -58,8 +58,7 @@ abstract class CardapioBebidaDao {
         LEFT JOIN cardapio_bebida_exclusoes
             ON bebidas.id = cardapio_bebida_exclusoes.bebidaId
             AND cardapio_bebida_exclusoes.cardapioId = :cardapioId
-        WHERE bebidas.ativo = 1
-            AND cardapio_bebida_exclusoes.bebidaId IS NULL
+        WHERE cardapio_bebida_exclusoes.bebidaId IS NULL
         ORDER BY cardapio_categorias.ordem ASC, bebidas.nome ASC
         """
     )

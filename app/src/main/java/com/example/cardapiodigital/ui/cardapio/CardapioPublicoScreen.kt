@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -41,8 +43,13 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,16 +59,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.example.cardapiodigital.R
 import com.example.cardapiodigital.data.entity.BebidaEntity
 import com.example.cardapiodigital.data.entity.CategoriaBebida
 import com.example.cardapiodigital.ui.theme.AppBlack
@@ -93,6 +113,7 @@ private val PretoSecundario = AppSurfaceVariant
 private val Branco = AppWhite
 private val Dourado = AppGold
 private val DouradoSuave = AppGoldSoft
+private val FonteTitulosCardapio = FontFamily(Font(R.font.dm_serif_display_regular))
 
 
 @Composable
@@ -217,10 +238,6 @@ fun CardapioPublicoScreen(
                             cardapioAtivo?.nome
                                 ?: "Cardápio",
 
-                        descricao =
-                            cardapioAtivo?.descricao
-                                ?: "",
-
                         onVoltarMenu =
                             onVoltarMenu
                     )
@@ -288,47 +305,50 @@ fun CardapioPublicoScreen(
                                     )
                             ) {
 
-                                CategoriaBebida.entries.forEach { categoria ->
-                                    val bebidasDaCategoria = bebidas.filter {
-                                        it.categoria == categoria.name
-                                    }
+                                val bebidasPorCategoria = bebidas.groupBy { it.categoria }
+                                val categoriasVisiveis = CategoriaBebida.entries.filter {
+                                    it.name in bebidasPorCategoria
+                                }
 
-                                    if (bebidasDaCategoria.isNotEmpty()) {
-                                        item(
-                                            key = "categoria_${categoria.name}",
-                                            span = { GridItemSpan(maxLineSpan) }
+                                categoriasVisiveis.forEach { categoria ->
+                                    item(
+                                        key = "categoria_${categoria.name}",
+                                        span = { GridItemSpan(maxLineSpan) }
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 12.dp, bottom = 2.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
                                         ) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp)
-                                            ) {
-                                                Box(
-                                                    Modifier
-                                                        .size(width = 28.dp, height = 2.dp)
-                                                        .background(Dourado)
-                                                )
-                                                Text(
-                                                    text = categoria.titulo,
-                                                    color = Dourado,
-                                                    style = MaterialTheme.typography.headlineMedium
-                                                )
-                                            }
-                                        }
-
-                                        items(
-                                            items = bebidasDaCategoria,
-                                            key = { bebida -> bebida.id }
-                                        ) { bebida ->
-                                            BebidaCard(
-                                                bebida = bebida,
-                                                onClick = {
-                                                    if (bebidaSelecionadaId == null) {
-                                                        bebidaSelecionadaId = bebida.id
-                                                    }
-                                                }
+                                            Text(
+                                                text = categoria.titulo,
+                                                color = Dourado,
+                                                style = MaterialTheme.typography.headlineMedium,
+                                                fontFamily = FonteTitulosCardapio,
+                                                textAlign = TextAlign.Center
+                                            )
+                                            Box(
+                                                Modifier
+                                                    .size(width = 112.dp, height = 2.dp)
+                                                    .background(DouradoSuave)
                                             )
                                         }
+                                    }
+
+                                    items(
+                                        items = bebidasPorCategoria.getValue(categoria.name),
+                                        key = { bebida -> bebida.id }
+                                    ) { bebida ->
+                                        BebidaCard(
+                                            bebida = bebida,
+                                            onClick = {
+                                                if (bebidaSelecionadaId == null) {
+                                                    bebidaSelecionadaId = bebida.id
+                                                }
+                                            }
+                                        )
                                     }
                                 }
                             }
@@ -354,7 +374,6 @@ fun CardapioPublicoScreen(
 @Composable
 private fun CardapioHeader(
     nomeCardapio: String,
-    descricao: String,
     onVoltarMenu: () -> Unit
 ) {
     BoxWithConstraints(
@@ -374,77 +393,34 @@ private fun CardapioHeader(
                     horizontal = appPagePadding(maxWidth),
                     vertical = if (compact) 20.dp else 30.dp
                 ),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (compact) {
-                TituloCardapio(nomeCardapio, descricao)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AcaoCardapioHeader("Menu", onVoltarMenu)
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TituloCardapio(
-                        nomeCardapio = nomeCardapio,
-                        descricao = descricao,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AcaoCardapioHeader("Menu", onVoltarMenu)
-                    }
-                }
-            }
-
-            Row(
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.CenterStart
             ) {
-                Box(Modifier.height(2.dp).weight(0.18f).background(Dourado))
-                Box(Modifier.height(1.dp).weight(0.82f).background(PretoSecundario))
-            }
-        }
-    }
-}
-
-@Composable
-private fun TituloCardapio(
-    nomeCardapio: String,
-    descricao: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier
-                .size(width = 3.dp, height = 72.dp)
-                .background(Dourado)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = nomeCardapio,
-                style = MaterialTheme.typography.headlineLarge,
-                color = Dourado,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (descricao.isNotBlank()) {
                 Text(
-                    text = descricao,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Branco.copy(alpha = 0.76f),
+                    text = nomeCardapio,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontFamily = FonteTitulosCardapio,
+                    color = Dourado,
+                    textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
+                VoltarMenu(onVoltarMenu)
             }
+
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .size(width = 240.dp, height = 2.dp)
+                    .background(Dourado)
+            )
         }
     }
 }
-
 
 @Composable
 private fun BebidaCard(
@@ -496,6 +472,10 @@ private fun BebidaCard(
             topEnd = 16.dp,
             bottomEnd = 16.dp,
             bottomStart = 16.dp
+        ),
+
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (pressionado) 3.dp else 8.dp
         ),
 
         colors =
@@ -614,6 +594,7 @@ private fun DetalheBebidaScreen(
 
         val layoutLargo =
             maxWidth >= 900.dp && maxWidth > maxHeight
+        val alturaMaximaFoto = maxOf(320.dp, maxHeight * 0.55f)
 
 
         Column(
@@ -627,34 +608,17 @@ private fun DetalheBebidaScreen(
                 )
         ) {
 
-            Text(
-                text = "← VOLTAR AO CARDÁPIO",
-
-                fontSize = 11.sp,
-
-                letterSpacing = 1.3.sp,
-
-                fontWeight =
-                    FontWeight.Medium,
-
-                color =
-                    Dourado,
-
-                modifier = Modifier
-                    .clip(
-                        RoundedCornerShape(10.dp)
-                    )
-                    .clickable(
-                        onClick = onVoltar
-                    )
-                    .background(
-                        PretoSecundario
-                    )
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 11.dp
-                    )
-            )
+            OutlinedIconButton(
+                onClick = onVoltar,
+                border = BorderStroke(1.dp, DouradoSuave.copy(alpha = 0.45f)),
+                colors = IconButtonDefaults.outlinedIconButtonColors(contentColor = Dourado)
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.arrow_back),
+                    contentDescription = "Voltar ao cardápio",
+                    modifier = Modifier.size(22.dp)
+                )
+            }
 
 
             Spacer(
@@ -673,15 +637,9 @@ private fun DetalheBebidaScreen(
                         Arrangement.spacedBy(36.dp)
                 ) {
 
-                    ImagemBebida(
+                    FotoDetalheBebida(
                         bebida = bebida,
-
-                        modifier = Modifier
-                            .weight(0.42f)
-                            .fillMaxHeight()
-                            .clip(
-                                RoundedCornerShape(20.dp)
-                            )
+                        modifier = Modifier.weight(0.42f).fillMaxHeight()
                     )
 
 
@@ -740,18 +698,9 @@ private fun DetalheBebidaScreen(
                     )
 
 
-                    ImagemBebida(
+                    FotoDetalheBebida(
                         bebida = bebida,
-
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(
-                                min = 220.dp,
-                                max = 320.dp
-                            )
-                            .clip(
-                                RoundedCornerShape(18.dp)
-                            )
+                        modifier = Modifier.fillMaxWidth().heightIn(max = alturaMaximaFoto)
                     )
 
 
@@ -783,7 +732,10 @@ private fun TituloBebida(
 
     Column(
         modifier =
-            Modifier.width(IntrinsicSize.Max)
+            Modifier
+                .fillMaxWidth()
+                .wrapContentWidth(Alignment.CenterHorizontally)
+                .width(IntrinsicSize.Max)
     ) {
 
         Text(
@@ -794,8 +746,11 @@ private fun TituloBebida(
 
             lineHeight = 43.sp,
 
-            fontWeight =
-                FontWeight.Bold,
+            modifier = Modifier.fillMaxWidth(),
+
+            textAlign = TextAlign.Center,
+
+            fontFamily = FonteTitulosCardapio,
 
             color =
                 Dourado,
@@ -901,58 +856,172 @@ private fun DescricaoBebidaCard(
 
 
 @Composable
-private fun ImagemBebida(
-    bebida: BebidaEntity,
-    modifier: Modifier = Modifier
-) {
-
+private fun ImagemBebida(bebida: BebidaEntity, modifier: Modifier = Modifier) {
+    val arquivo = bebida.arquivoDaFoto()
     Box(
-        modifier = modifier
-            .background(
-                PretoSecundario
-            ),
-
-        contentAlignment =
-            Alignment.Center
+        modifier = modifier.background(PretoSecundario),
+        contentAlignment = Alignment.Center
     ) {
+        if (arquivo == null) {
+            SemFoto()
+        } else {
+            AsyncImage(
+                model = arquivo,
+                contentDescription = bebida.nome,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+    }
+}
 
-        val caminhoImagem =
-            bebida.imagemPath
+private fun BebidaEntity.arquivoDaFoto(): File? =
+    imagemPath?.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.isFile }
 
+@Composable
+private fun FotoDetalheBebida(bebida: BebidaEntity, modifier: Modifier = Modifier) {
+    val arquivo = bebida.arquivoDaFoto()
+    var fotoAberta by rememberSaveable(bebida.id, bebida.imagemPath) { mutableStateOf(false) }
+    var proporcao by remember(arquivo) { mutableStateOf<Float?>(null) }
+    var erroAoCarregar by remember(arquivo) { mutableStateOf(false) }
+    val ampliar = stringResource(R.string.ampliar_foto_bebida)
 
-        if (
-            !caminhoImagem
-                .isNullOrBlank()
-        ) {
-
-            val arquivo =
-                File(caminhoImagem)
-
-
-            if (arquivo.exists()) {
-
-                AsyncImage(
-                    model =
-                        arquivo,
-
-                    contentDescription =
-                        bebida.nome,
-
-                    modifier =
-                        Modifier.fillMaxSize(),
-
-                    contentScale =
-                        ContentScale.Crop
-                )
-
-            } else {
-
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        if (arquivo == null || erroAoCarregar) {
+            Box(
+                modifier = Modifier
+                    .background(PretoSecundario, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 20.dp, vertical = 14.dp)
+            ) {
                 SemFoto()
             }
-
         } else {
+            val fotoCarregada = proporcao != null
+            Box(
+                modifier = Modifier
+                    .aspectRatio(proporcao ?: 1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .then(
+                        if (fotoCarregada) {
+                            Modifier.clickable(onClickLabel = ampliar) { fotoAberta = true }
+                        } else {
+                            Modifier
+                        }
+                    )
+            ) {
+                AsyncImage(
+                    model = arquivo,
+                    contentDescription = bebida.nome,
+                    modifier = Modifier.matchParentSize(),
+                    contentScale = ContentScale.Fit,
+                    onSuccess = { estado ->
+                        val imagem = estado.result.image
+                        if (imagem.width > 0 && imagem.height > 0) {
+                            proporcao = imagem.width.toFloat() / imagem.height
+                        }
+                    },
+                    onError = { erroAoCarregar = true }
+                )
+                if (fotoCarregada) {
+                    Text(
+                        text = ampliar,
+                        color = Branco,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(12.dp)
+                            .background(PretoPrincipal.copy(alpha = 0.88f), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
 
-            SemFoto()
+    if (arquivo != null && !erroAoCarregar && fotoAberta) {
+        FotoBebidaAmpliada(arquivo, bebida.nome) { fotoAberta = false }
+    }
+}
+
+private const val ZoomMaximoFoto = 4f
+
+@Composable
+private fun FotoBebidaAmpliada(arquivo: File, nome: String, onFechar: () -> Unit) {
+    var zoom by remember { mutableStateOf(1f) }
+    var deslocamento by remember { mutableStateOf(Offset.Zero) }
+    var area by remember { mutableStateOf(IntSize.Zero) }
+    var proporcaoFoto by remember { mutableStateOf(1f) }
+
+    fun ajustarZoom(fator: Float, foco: Offset = Offset.Zero, arrasto: Offset = Offset.Zero) {
+        if (area.width == 0 || area.height == 0) return
+
+        val novoZoom = (zoom * fator).coerceIn(1f, ZoomMaximoFoto)
+        val larguraFoto = minOf(area.width.toFloat(), area.height * proporcaoFoto)
+        val alturaFoto = larguraFoto / proporcaoFoto
+        val limiteX = ((larguraFoto * novoZoom - area.width) / 2).coerceAtLeast(0f)
+        val limiteY = ((alturaFoto * novoZoom - area.height) / 2).coerceAtLeast(0f)
+        val novoDeslocamento = foco + (deslocamento - foco) * (novoZoom / zoom) + arrasto
+        deslocamento = Offset(
+            novoDeslocamento.x.coerceIn(-limiteX, limiteX),
+            novoDeslocamento.y.coerceIn(-limiteY, limiteY)
+        )
+        zoom = novoZoom
+    }
+
+    Dialog(
+        onDismissRequest = onFechar,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PretoPrincipal)
+        ) {
+            TextButton(
+                onClick = onFechar,
+                modifier = Modifier.align(Alignment.End).padding(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.fechar_foto_bebida), color = Dourado)
+            }
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clipToBounds()
+                    .onSizeChanged {
+                        area = it
+                        ajustarZoom(1f)
+                    }
+                    .pointerInput(Unit) {
+                        detectTransformGestures { centro, arrasto, fator, _ ->
+                            val centroArea = Offset(size.width / 2f, size.height / 2f)
+                            ajustarZoom(fator, centro - centroArea, arrasto)
+                        }
+                    }
+            ) {
+                AsyncImage(
+                    model = arquivo,
+                    contentDescription = nome,
+                    contentScale = ContentScale.Fit,
+                    onSuccess = { estado ->
+                        val imagem = estado.result.image
+                        if (imagem.width > 0 && imagem.height > 0) {
+                            proporcaoFoto = imagem.width.toFloat() / imagem.height
+                            ajustarZoom(1f)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = zoom
+                            scaleY = zoom
+                            translationX = deslocamento.x
+                            translationY = deslocamento.y
+                        }
+                )
+            }
+
         }
     }
 }
@@ -1078,38 +1147,8 @@ private fun EstadoVazio(
 
 
 @Composable
-private fun AcaoCardapioHeader(
-    texto: String,
-    onClick: () -> Unit
-) {
-
-    Text(
-        text =
-            texto,
-
-        fontSize = 11.sp,
-
-        letterSpacing = 1.2.sp,
-
-        fontWeight =
-            FontWeight.Medium,
-
-        color =
-            Dourado,
-
-        modifier = Modifier
-            .clip(
-                RoundedCornerShape(10.dp)
-            )
-            .clickable(
-                onClick = onClick
-            )
-            .background(
-                PretoSecundario
-            )
-            .padding(
-                horizontal = 16.dp,
-                vertical = 10.dp
-            )
-    )
+private fun VoltarMenu(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.arrow_back), "Voltar ao menu", Modifier.size(24.dp), tint = Dourado)
+    }
 }

@@ -70,7 +70,6 @@ class CardapioViewModel(
                 cardapioDao.inserir(
                     CardapioEntity(
                         nome = "Cardápio Fixo",
-                        descricao = "Cardápio principal",
                         fixo = true,
                         ativo = true
                     )
@@ -79,7 +78,7 @@ class CardapioViewModel(
         }
     }
 
-    fun criarCardapio(nome: String, descricao: String) {
+    fun criarCardapio(nome: String) {
         val nomeLimpo = nome.trim()
         if (nomeLimpo.isBlank()) return
 
@@ -87,7 +86,6 @@ class CardapioViewModel(
             cardapioDao.inserir(
                 CardapioEntity(
                     nome = nomeLimpo,
-                    descricao = descricao.trim(),
                     fixo = false,
                     ativo = false
                 )
@@ -97,18 +95,14 @@ class CardapioViewModel(
 
     fun editarCardapio(
         cardapio: CardapioEntity,
-        nome: String,
-        descricao: String
+        nome: String
     ) {
         val nomeLimpo = nome.trim()
         if (nomeLimpo.isBlank()) return
 
         viewModelScope.launch {
             cardapioDao.atualizar(
-                cardapio.copy(
-                    nome = nomeLimpo,
-                    descricao = descricao.trim()
-                )
+                cardapio.copy(nome = nomeLimpo)
             )
         }
     }

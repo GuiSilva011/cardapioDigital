@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">cardapioDigital</string>
+    <string name="ampliar_foto_bebida">Ampliar foto</string>
+    <string name="fechar_foto_bebida">Fechar foto</string>
 </resources>

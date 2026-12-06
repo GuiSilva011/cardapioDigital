@@ -39,6 +39,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -59,11 +63,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.example.cardapiodigital.R
 import com.example.cardapiodigital.data.entity.BebidaEntity
 import com.example.cardapiodigital.data.entity.CategoriaBebida
 import com.example.cardapiodigital.ui.theme.AppBlack
@@ -74,9 +80,7 @@ import com.example.cardapiodigital.ui.theme.AppOutline
 import com.example.cardapiodigital.ui.theme.AppSurface
 import com.example.cardapiodigital.ui.theme.AppSurfaceVariant
 import com.example.cardapiodigital.ui.theme.AppWhite
-import com.example.cardapiodigital.ui.theme.AppWindowSize
 import com.example.cardapiodigital.ui.theme.appPagePadding
-import com.example.cardapiodigital.ui.theme.appWindowSize
 import com.example.cardapiodigital.viewmodel.BebidaViewModel
 import java.io.File
 
@@ -177,15 +181,8 @@ fun BebidasAdminScreen(
 
                 navigationIcon = {
 
-                    TextButton(
-                        onClick =
-                            onVoltar
-                    ) {
-
-                        Text(
-                            text = "Voltar",
-                            color = AdminGold
-                        )
+                    IconButton(onClick = onVoltar) {
+                        Icon(painterResource(R.drawable.arrow_back), "Voltar", Modifier.size(24.dp), tint = AdminGold)
                     }
                 }
             )
@@ -197,9 +194,6 @@ fun BebidasAdminScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-
-            val layoutLargo =
-                appWindowSize(maxWidth) != AppWindowSize.Compact
 
             val paddingHorizontal = appPagePadding(maxWidth)
 
@@ -318,102 +312,16 @@ fun BebidasAdminScreen(
             )
 
 
-            if (layoutLargo) {
-
-                Row(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    verticalAlignment =
-                        Alignment.CenterVertically
-                ) {
-
-                    OutlinedTextField(
-                        value =
-                            busca,
-
-                        onValueChange = {
-                            busca = it
-                        },
-
-                        modifier =
-                            Modifier.weight(1.35f),
-
-                        singleLine =
-                            true,
-
-                        label = {
-                            Text("Buscar bebida")
-                        },
-
-                        placeholder = {
-                            Text("Nome ou descrição")
-                        },
-
-                        shape =
-                            RoundedCornerShape(12.dp)
-                    )
-
-
-                    Spacer(
-                        modifier =
-                            Modifier.width(16.dp)
-                    )
-
-
-                    ResumoBebidasCompacto(
-                        total =
-                            bebidas.size,
-                        modifier =
-                            Modifier.weight(1f)
-                    )
-                }
-
-            } else {
-
-                Column(
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    verticalArrangement =
-                        Arrangement.spacedBy(10.dp)
-                ) {
-
-                    OutlinedTextField(
-                        value =
-                            busca,
-
-                        onValueChange = {
-                            busca = it
-                        },
-
-                        modifier =
-                            Modifier.fillMaxWidth(),
-
-                        singleLine =
-                            true,
-
-                        label = {
-                            Text("Buscar bebida")
-                        },
-
-                        placeholder = {
-                            Text("Nome ou descrição")
-                        },
-
-                        shape =
-                            RoundedCornerShape(12.dp)
-                    )
-
-
-                    ResumoBebidasCompacto(
-                        total =
-                            bebidas.size,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                    )
-                }
-            }
+            OutlinedTextField(
+                value = busca,
+                onValueChange = { busca = it },
+                modifier = Modifier.fillMaxWidth(),
+                leadingIcon = { Icon(painterResource(R.drawable.search), null, Modifier.size(24.dp), tint = AdminGold) },
+                label = { Text("Buscar bebida") },
+                placeholder = { Text("Nome ou descrição") },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp)
+            )
 
             Spacer(Modifier.height(12.dp))
 
@@ -768,48 +676,29 @@ private fun ModoExibicaoCatalogo(
     onExibirLista: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val coresModoExibicao = IconButtonDefaults.filledIconToggleButtonColors(
+        containerColor = AdminSurface,
+        contentColor = AdminGold,
+        checkedContainerColor = AdminGold,
+        checkedContentColor = AdminBackground
+    )
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (exibirGrade) {
-            Button(
-                onClick = onExibirGrade,
-                modifier = Modifier.width(104.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AdminGold,
-                    contentColor = AdminBackground
-                )
-            ) {
-                Text("Grade")
-            }
-        } else {
-            OutlinedButton(
-                onClick = onExibirGrade,
-                modifier = Modifier.width(104.dp)
-            ) {
-                Text("Grade")
-            }
+        FilledIconToggleButton(
+            checked = exibirGrade,
+            onCheckedChange = { onExibirGrade() },
+            colors = coresModoExibicao
+        ) {
+            Icon(painterResource(R.drawable.grid), "Grade", Modifier.size(24.dp))
         }
-
-        if (exibirGrade) {
-            OutlinedButton(
-                onClick = onExibirLista,
-                modifier = Modifier.width(104.dp)
-            ) {
-                Text("Lista")
-            }
-        } else {
-            Button(
-                onClick = onExibirLista,
-                modifier = Modifier.width(104.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = AdminGold,
-                    contentColor = AdminBackground
-                )
-            ) {
-                Text("Lista")
-            }
+        FilledIconToggleButton(
+            checked = !exibirGrade,
+            onCheckedChange = { onExibirLista() },
+            colors = coresModoExibicao
+        ) {
+            Icon(painterResource(R.drawable.list), "Lista", Modifier.size(24.dp))
         }
     }
 }
@@ -914,8 +803,8 @@ private fun BebidaAdminGridCard(
                 ) {
                     Spacer(Modifier.weight(1f))
                     Box {
-                        TextButton(onClick = { menuAberto = true }) {
-                            Text("Mais")
+                        IconButton(onClick = { menuAberto = true }) {
+                            Icon(painterResource(R.drawable.edit), "Opções da bebida", Modifier.size(24.dp), tint = AdminGold)
                         }
                         DropdownMenu(
                             expanded = menuAberto,
@@ -939,56 +828,6 @@ private fun BebidaAdminGridCard(
                     }
                 }
             }
-        }
-    }
-}
-
-
-@Composable
-private fun ResumoBebidasCompacto(
-    total: Int,
-    modifier: Modifier = Modifier
-) {
-
-    Card(
-        modifier =
-            modifier,
-
-        shape =
-            RoundedCornerShape(12.dp),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    AdminSurface
-            ),
-
-        border =
-            BorderStroke(
-                1.dp,
-                AdminBorder.copy(alpha = 0.7f)
-            )
-    ) {
-
-        Column(
-            modifier =
-                Modifier.padding(
-                    horizontal = 18.dp,
-                    vertical = 11.dp
-                )
-        ) {
-
-            Text(
-                text =
-                    "$total bebidas no catálogo",
-
-                fontSize = 12.sp,
-
-                color =
-                    AdminTextSecondary
-            )
-
-
         }
     }
 }
@@ -1204,16 +1043,8 @@ private fun BebidaAdminCard(
 
             Box {
 
-                TextButton(
-                    onClick = {
-                        menuAberto = true
-                    }
-                ) {
-
-                    Text(
-                        text = "Mais",
-                        color = AdminTextSecondary
-                    )
+                IconButton(onClick = { menuAberto = true }) {
+                    Icon(painterResource(R.drawable.edit), "Opções da bebida", Modifier.size(24.dp), tint = AdminGold)
                 }
 
 

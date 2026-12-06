@@ -29,12 +29,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -47,10 +48,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import com.example.cardapiodigital.R
 import com.example.cardapiodigital.data.entity.BebidaEntity
 import com.example.cardapiodigital.data.entity.CategoriaBebida
 import com.example.cardapiodigital.ui.theme.AppBlack
@@ -104,8 +107,8 @@ fun SelecionarBebidasCardapioScreen(
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBlack),
                 navigationIcon = {
-                    TextButton(onClick = ::cancelar) {
-                        Text("Voltar", color = AppGold)
+                    IconButton(onClick = ::cancelar) {
+                        Icon(painterResource(R.drawable.arrow_back), "Voltar", Modifier.size(24.dp), tint = AppGold)
                     }
                 },
                 title = {
@@ -221,6 +224,7 @@ fun SelecionarBebidasCardapioScreen(
                             value = busca,
                             onValueChange = { busca = it },
                             modifier = Modifier.fillMaxWidth(),
+                            leadingIcon = { Icon(painterResource(R.drawable.search), null, Modifier.size(24.dp), tint = AppGold) },
                             label = { Text("Buscar bebida") },
                             placeholder = { Text("Nome ou descrição") },
                             singleLine = true,

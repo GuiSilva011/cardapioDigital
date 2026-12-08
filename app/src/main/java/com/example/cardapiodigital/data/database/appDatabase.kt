@@ -13,6 +13,8 @@ import com.example.cardapiodigital.data.entity.BebidaEntity
 import com.example.cardapiodigital.data.entity.CardapioBebidaExclusaoEntity
 import com.example.cardapiodigital.data.entity.CardapioCategoriaEntity
 import com.example.cardapiodigital.data.entity.CardapioEntity
+import com.example.cardapiodigital.data.entity.CategoriaBebida
+import org.json.JSONArray
 
 @Database(
     entities = [
@@ -21,7 +23,7 @@ import com.example.cardapiodigital.data.entity.CardapioEntity
         CardapioCategoriaEntity::class,
         CardapioBebidaExclusaoEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -107,6 +109,48 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        private fun migracao2Para3(context: Context) = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val catalogoVazio = db.query("SELECT 1 FROM bebidas LIMIT 1").use {
+                    !it.moveToFirst()
+                }
+                if (catalogoVazio) cadastrarBebidasIniciais(context, db)
+            }
+        }
+
+        private fun cadastroInicialBebidas(context: Context) = object : Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                cadastrarBebidasIniciais(context, db)
+            }
+        }
+
+        private fun cadastrarBebidasIniciais(context: Context, db: SupportSQLiteDatabase) {
+            val conteudo = context.assets.open("bebidas_iniciais.json")
+                .bufferedReader().use { it.readText() }
+            val bebidas = JSONArray(conteudo)
+            val cadastradas = mutableSetOf<Pair<String, String>>()
+            val criadoEm = System.currentTimeMillis()
+
+            for (indice in 0 until bebidas.length()) {
+                val bebida = bebidas.getJSONObject(indice)
+                val nome = bebida.getString("nome").trim()
+                val descricao = bebida.optString("descricao").trim()
+                val categoria = CategoriaBebida.fromKey(
+                    bebida.optString("categoria").trim()
+                ).name
+
+                if (nome.isBlank() || !cadastradas.add(categoria to nome.lowercase())) continue
+
+                db.execSQL(
+                    """
+                    INSERT INTO bebidas (nome, descricao, categoria, imagemPath, ativo, criadoEm)
+                    VALUES (?, ?, ?, NULL, 1, ?)
+                    """.trimIndent(),
+                    arrayOf<Any>(nome, descricao, categoria, criadoEm)
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -114,7 +158,8 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "cardapio_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, migracao2Para3(context.applicationContext))
+                    .addCallback(cadastroInicialBebidas(context.applicationContext))
                     .build()
 
                 INSTANCE = instance

@@ -1,0 +1,37 @@
+[
+  { "nome": "Moscow Mule", "descricao": "Vodka, suco de limão tahiti, xarope de açúcar e ginger beer", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Aperol Spritz", "descricao": "Prosecco, Aperol e água com gás", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Negroni", "descricao": "Gin, Campari e vermute tinto", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Fitzgerald", "descricao": "Gin, suco de limão siciliano, xarope de açúcar e Angostura bitters", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Clericot", "descricao": "Vinho branco seco, brandy ou licor de laranja, água com gás e frutas picadas (maçã, laranja, uva, morango)", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Cosmopolitan", "descricao": "Vodka, licor de laranja, suco de cranberry e suco de limão", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Boulevardier", "descricao": "Bourbon ou rye, Campari e vermute tinto", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Old Fashioned", "descricao": "Bourbon ou rye, xarope de açúcar e Angostura bitters", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Manhattan", "descricao": "Whiskey (rye ou bourbon), vermute tinto e Angostura bitters", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Garibaldi", "descricao": "Campari e suco de laranja", "categoria": "COQUETELARIA_CLASSICA" },
+  { "nome": "Carajillo", "descricao": "Licor 43 e café espresso", "categoria": "COQUETELARIA_CLASSICA" },
+
+  { "nome": "Caipirinha de Limão", "descricao": "Limão taiti, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+  { "nome": "Caipirinha de Morango", "descricao": "Morango, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+  { "nome": "Caipirinha de Abacaxi", "descricao": "Abacaxi, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+  { "nome": "Caipirinha de Maracujá", "descricao": "Polpa de maracujá, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+  { "nome": "Caipirinha de Melancia", "descricao": "Melancia, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+  { "nome": "Caipirinha de Frutas Vermelhas", "descricao": "Morango, amora, framboesa, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+  { "nome": "Caipirinha de Frutas Amarelas", "descricao": "Manga, abacaxi, maracujá, xarope de açúcar e cachaça, vodka ou saquê", "categoria": "CAIPIRINHAS_CLASSICAS" },
+
+  { "nome": "Gin Tropical", "descricao": "Gin, energético tropical e maracujá", "categoria": "GINS" },
+  { "nome": "Gin de Frutas Vermelhas", "descricao": "Gin, frutas vermelhas e hortelã", "categoria": "GINS" },
+  { "nome": "Gin Tônica Maçã Verde", "descricao": "Gin, água tônica de maçã verde e maçã verde", "categoria": "GINS" },
+  { "nome": "Gin Tônica", "descricao": "Gin e água tônica", "categoria": "GINS" },
+
+  { "nome": "Mojito", "descricao": "Rum branco, suco de limão-taiti, açúcar, hortelã e água com gás", "categoria": "DRINKS_ESPECIAIS" },
+  { "nome": "Sex on the Beach", "descricao": "Vodka, licor de pêssego, suco de laranja e suco de cranberry ou groselha", "categoria": "DRINKS_ESPECIAIS" },
+  { "nome": "Jorge Amado", "descricao": "Cachaça de cravo e canela, polpa de maracujá e limão-taiti", "categoria": "DRINKS_ESPECIAIS" },
+
+  { "nome": "Pink Lemonade", "descricao": "Água com gás, suco de limão e xarope de framboesa ou grenadine", "categoria": "DRINKS_SEM_ALCOOL" },
+  { "nome": "Limonada Tradicional", "descricao": "Água, suco de limão e xarope de açúcar", "categoria": "DRINKS_SEM_ALCOOL" },
+  { "nome": "Lagoa Azul", "descricao": "Refrigerante de limão e xarope de blue curaçao sem álcool", "categoria": "DRINKS_SEM_ALCOOL" },
+  { "nome": "Sex on the Beach", "descricao": "Suco de laranja, suco de pêssego e xarope de cranberry ou groselha", "categoria": "DRINKS_SEM_ALCOOL" },
+  { "nome": "Mojito", "descricao": "Hortelã, suco de limão, xarope de açúcar e água com gás", "categoria": "DRINKS_SEM_ALCOOL" },
+  { "nome": "Soda Italiana", "descricao": "Soda italiana ou água com gás e xarope (limão siciliano, maçã verde, frutas vermelhas etc.)", "categoria": "DRINKS_SEM_ALCOOL" }
+]

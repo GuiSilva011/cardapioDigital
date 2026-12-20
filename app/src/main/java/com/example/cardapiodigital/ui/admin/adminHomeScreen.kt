@@ -1,9 +1,5 @@
 package com.example.cardapiodigital.ui.admin
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,42 +7,40 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.example.cardapiodigital.R
-import com.example.cardapiodigital.ui.theme.AppBlack
-import com.example.cardapiodigital.ui.theme.AppGold
 import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
-import com.example.cardapiodigital.ui.theme.AppOutline
-import com.example.cardapiodigital.ui.theme.AppSurface
-import com.example.cardapiodigital.ui.theme.AppWhite
 import com.example.cardapiodigital.ui.theme.AppWindowSize
 import com.example.cardapiodigital.ui.theme.CardapioDigitalTheme
 import com.example.cardapiodigital.ui.theme.appPagePadding
 import com.example.cardapiodigital.ui.theme.appWindowSize
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminHomeScreen(
     onAbrirBebidas: () -> Unit,
@@ -55,251 +49,170 @@ fun AdminHomeScreen(
     onExibirCardapio: () -> Unit,
     onAlterarPin: () -> Unit
 ) {
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppBlack)
-    ) {
-        val windowSize = appWindowSize(maxWidth)
-        val expanded = windowSize == AppWindowSize.Expanded
-        val pagePadding = appPagePadding(maxWidth)
+    // Em telas estreitas o botão "Ver cardápio" sai da barra para não espremer o título.
+    val telaCompacta = LocalConfiguration.current.screenWidthDp < 600
 
-        Column(
-            modifier = Modifier
-                .widthIn(max = AppMaxContentWidth)
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = pagePadding, vertical = if (expanded) 36.dp else 24.dp),
-            verticalArrangement = Arrangement.spacedBy(if (expanded) 32.dp else 24.dp)
-        ) {
-            AdminHeader(
-                expanded = expanded,
-                onVoltarMenu = onVoltarMenu,
-                onExibirCardapio = onExibirCardapio,
-                onAlterarPin = onAlterarPin
-            )
-
-            Text(
-                text = "Escolha o que precisa ajustar hoje.",
-                style = MaterialTheme.typography.headlineMedium,
-                color = AppWhite
-            )
-
-            if (expanded) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    AdminActionCard(
-                        title = "Bebidas",
-                        description = "Cuide das fotos, descrições, categorias e disponibilidade do catálogo.",
-                        imageRes = R.drawable.bg_bebidas,
-                        emphasis = true,
-                        onClick = onAbrirBebidas,
-                        modifier = Modifier.weight(1f)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Gerenciamento",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    AdminActionCard(
-                        title = "Cardápios",
-                        description = "Monte a seleção de cada festa e escolha o cardápio exibido.",
-                        imageRes = R.drawable.bg_cardapio,
-                        emphasis = false,
-                        onClick = onAbrirCardapios,
-                        modifier = Modifier.weight(1f)
-                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onVoltarMenu) {
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_back),
+                            contentDescription = "Voltar ao menu",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onAlterarPin) {
+                        Icon(
+                            painter = painterResource(R.drawable.pin),
+                            contentDescription = "Alterar PIN",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    if (!telaCompacta) {
+                        FilledTonalButton(
+                            onClick = onExibirCardapio,
+                            modifier = Modifier.padding(end = 8.dp)
+                        ) {
+                            Text("Ver cardápio")
+                        }
+                    }
                 }
-            } else {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    AdminActionCard(
-                        title = "Bebidas",
-                        description = "Cuide das fotos, descrições, categorias e disponibilidade do catálogo.",
-                        imageRes = R.drawable.bg_bebidas,
-                        emphasis = true,
-                        onClick = onAbrirBebidas
-                    )
-                    AdminActionCard(
-                        title = "Cardápios",
-                        description = "Monte a seleção de cada festa e escolha o cardápio exibido.",
-                        imageRes = R.drawable.bg_cardapio,
-                        emphasis = false,
-                        onClick = onAbrirCardapios
-                    )
+            )
+        }
+    ) { innerPadding ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            val expanded = appWindowSize(maxWidth) == AppWindowSize.Expanded
+            val pagePadding = appPagePadding(maxWidth)
+
+            Column(
+                modifier = Modifier
+                    .widthIn(max = AppMaxContentWidth)
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = pagePadding, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Escolha o que precisa ajustar hoje.",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (telaCompacta) {
+                    FilledTonalButton(
+                        onClick = onExibirCardapio,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Ver cardápio")
+                    }
+                }
+
+                if (expanded) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        CardBebidas(onAbrirBebidas, Modifier.weight(1f))
+                        CardCardapios(onAbrirCardapios, Modifier.weight(1f))
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        CardBebidas(onAbrirBebidas)
+                        CardCardapios(onAbrirCardapios)
+                    }
                 }
             }
-
         }
     }
 }
 
 @Composable
-private fun AdminHeader(
-    expanded: Boolean,
-    onVoltarMenu: () -> Unit,
-    onExibirCardapio: () -> Unit,
-    onAlterarPin: () -> Unit
-) {
-    if (expanded) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HeaderText(Modifier.weight(1f))
-            HeaderActions(
-                onVoltarMenu = onVoltarMenu,
-                onExibirCardapio = onExibirCardapio,
-                onAlterarPin = onAlterarPin,
-                modifier = Modifier.width(450.dp)
-            )
-        }
-    } else {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(18.dp)
-        ) {
-            HeaderText()
-            HeaderActions(
-                onVoltarMenu = onVoltarMenu,
-                onExibirCardapio = onExibirCardapio,
-                onAlterarPin = onAlterarPin,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
+private fun CardBebidas(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AdminActionCard(
+        title = "Bebidas",
+        description = "Cuide das fotos, descrições, categorias e disponibilidade do catálogo.",
+        imageRes = R.drawable.bg_bebidas,
+        onClick = onClick,
+        modifier = modifier
+    )
 }
 
 @Composable
-private fun HeaderText(modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 3.dp, height = 64.dp)
-                .background(AppGold)
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                text = "Painel administrativo",
-                style = MaterialTheme.typography.bodyMedium,
-                color = AppGold
-            )
-            Text(
-                text = "Gerenciamento",
-                style = MaterialTheme.typography.headlineLarge,
-                color = AppWhite
-            )
-        }
-    }
+private fun CardCardapios(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    AdminActionCard(
+        title = "Cardápios",
+        description = "Monte a seleção de cada festa e escolha o cardápio exibido.",
+        imageRes = R.drawable.bg_cardapio,
+        onClick = onClick,
+        modifier = modifier
+    )
 }
 
-@Composable
-private fun HeaderActions(
-    onVoltarMenu: () -> Unit,
-    onExibirCardapio: () -> Unit,
-    onAlterarPin: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        IconButton(onClick = onVoltarMenu) {
-            Icon(painterResource(R.drawable.arrow_back), "Voltar ao menu", Modifier.size(24.dp), tint = AppGold)
-        }
-        IconButton(onClick = onAlterarPin) {
-            Icon(
-                painter = painterResource(R.drawable.pin),
-                contentDescription = "Alterar PIN",
-                modifier = Modifier.size(24.dp),
-                tint = AppGold
-            )
-        }
-        Button(
-            onClick = onExibirCardapio,
-            modifier = Modifier.weight(1f),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = AppGold,
-                contentColor = AppBlack
-            ),
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text("Ver cardápio")
-        }
-    }
-}
-
+/*
+ * Card Material 3 com mídia no topo, título, texto de apoio e ação.
+ */
 @Composable
 private fun AdminActionCard(
     title: String,
     description: String,
     imageRes: Int,
-    emphasis: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 280.dp, max = 280.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(
-            topStart = if (emphasis) 3.dp else 18.dp,
-            topEnd = 18.dp,
-            bottomEnd = 18.dp,
-            bottomStart = 18.dp
-        ),
-        colors = CardDefaults.cardColors(containerColor = AppSurface),
-        border = BorderStroke(1.dp, if (emphasis) AppGold else AppOutline)
+    OutlinedCard(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth()
     ) {
-        Box(Modifier.fillMaxSize()) {
-            Image(
-                painter = painterResource(imageRes),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp)
+        ) {
+            // As fotos de fundo são muito grandes; o Coil reduz para o tamanho
+            // do card e decodifica fora da thread principal.
+            AsyncImage(
+                model = imageRes,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                AppBlack.copy(alpha = 0.97f),
-                                AppBlack.copy(alpha = 0.82f),
-                                AppBlack.copy(alpha = if (emphasis) 0.28f else 0.52f)
-                            )
-                        )
-                    )
+        }
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Bottom
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(
+                onClick = onClick,
+                modifier = Modifier.align(Alignment.End)
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = AppGold
-                )
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = AppWhite.copy(alpha = 0.82f),
-                    modifier = Modifier
-                        .padding(top = 8.dp, bottom = 18.dp)
-                        .fillMaxWidth(0.72f)
-                )
-                Text(
-                    text = "Abrir ${title.lowercase()}",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = AppGold
-                )
+                Text("Abrir ${title.lowercase()}")
             }
         }
     }

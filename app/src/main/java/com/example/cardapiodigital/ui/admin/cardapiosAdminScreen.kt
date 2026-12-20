@@ -1,46 +1,43 @@
 package com.example.cardapiodigital.ui.admin
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,42 +47,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.cardapiodigital.R
 import com.example.cardapiodigital.data.entity.CardapioEntity
-import com.example.cardapiodigital.ui.theme.AppBlack
-import com.example.cardapiodigital.ui.theme.AppError
-import com.example.cardapiodigital.ui.theme.AppGold
 import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
-import com.example.cardapiodigital.ui.theme.AppOutline
-import com.example.cardapiodigital.ui.theme.AppSuccess
-import com.example.cardapiodigital.ui.theme.AppSurface
-import com.example.cardapiodigital.ui.theme.AppWhite
 import com.example.cardapiodigital.ui.theme.appPagePadding
 import com.example.cardapiodigital.viewmodel.CardapioViewModel
-
-
-/*
- * =========================================================
- * PALETA ADMIN
- * =========================================================
- */
-
-private val AdminBackground = AppBlack
-private val AdminSurface = AppSurface
-private val AdminBorder = AppOutline
-private val AdminText = AppWhite
-private val AdminTextSecondary = AppWhite
-private val AdminDark = AppGold
-private val AdminGold = AppGold
-private val AdminGreen = AppSuccess
-private val AdminRed = AppError
-
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -94,68 +66,46 @@ fun CardapiosAdminScreen(
     onVoltar: () -> Unit,
     onGerenciarBebidas: (CardapioEntity) -> Unit
 ) {
+    val cardapios by viewModel.cardapios.collectAsStateWithLifecycle()
 
-    val cardapios by
-    viewModel.cardapios.collectAsStateWithLifecycle()
+    var busca by rememberSaveable { mutableStateOf("") }
+    var mostrarFormulario by rememberSaveable { mutableStateOf(false) }
+    var cardapioEmEdicaoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var cardapioParaExcluirId by rememberSaveable { mutableStateOf<Long?>(null) }
 
-    var busca by rememberSaveable {
-        mutableStateOf("")
+    val cardapioEmEdicao = cardapios.firstOrNull { it.id == cardapioEmEdicaoId }
+    val cardapioParaExcluir = cardapios.firstOrNull { it.id == cardapioParaExcluirId }
+
+    val cardapiosFiltrados = remember(cardapios, busca) {
+        cardapios.filter { it.nome.contains(busca, ignoreCase = true) }
     }
 
-    var mostrarFormulario by rememberSaveable {
-        mutableStateOf(false)
+    val abrirCadastro = {
+        cardapioEmEdicaoId = null
+        mostrarFormulario = true
     }
-
-    var cardapioEmEdicaoId by rememberSaveable {
-        mutableStateOf<Long?>(null)
-    }
-
-    var cardapioParaExcluirId by rememberSaveable {
-        mutableStateOf<Long?>(null)
-    }
-
-    val cardapioEmEdicao =
-        cardapios.firstOrNull { it.id == cardapioEmEdicaoId }
-
-    val cardapioParaExcluir =
-        cardapios.firstOrNull { it.id == cardapioParaExcluirId }
-
-
-    /*
-     * FILTRO LOCAL
-     */
-    val cardapiosFiltrados = cardapios.filter { it.nome.contains(busca, ignoreCase = true) }
-
 
     Scaffold(
-        containerColor =
-            AdminBackground,
-
         topBar = {
-
             TopAppBar(
-                colors =
-                    TopAppBarDefaults.topAppBarColors(
-                        containerColor =
-                            AdminBackground
-                    ),
-
-                title = {
-
-                    Text(
-                        text = "Cardápios",
-                        color = AdminText,
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                },
-
+                title = { Text("Cardápios") },
                 navigationIcon = {
-
                     IconButton(onClick = onVoltar) {
-                        Icon(painterResource(R.drawable.arrow_back), "Voltar", Modifier.size(24.dp), tint = AdminGold)
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_back),
+                            contentDescription = "Voltar",
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            if (cardapios.isNotEmpty()) {
+                ExtendedFloatingActionButton(onClick = abrirCadastro) {
+                    Text("Novo cardápio")
+                }
+            }
         }
     ) { paddingValues ->
 
@@ -164,7 +114,6 @@ fun CardapiosAdminScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-
             val paddingHorizontal = appPagePadding(maxWidth)
 
             Column(
@@ -172,294 +121,92 @@ fun CardapiosAdminScreen(
                     .widthIn(max = AppMaxContentWidth)
                     .fillMaxSize()
                     .align(Alignment.TopCenter)
-                    .padding(
-                        horizontal = paddingHorizontal,
-                        vertical = 18.dp
-                    )
+                    .padding(horizontal = paddingHorizontal)
             ) {
+                Text(
+                    text = "Escolha categorias, ajuste as bebidas de cada festa e defina o cardápio exibido.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
-            /*
-             * =================================================
-             * CABEÇALHO
-             * =================================================
-             */
-
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-
-                    Text(
-                        text = "Organização por evento",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AdminGold
-                    )
-
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                7.dp
-                            )
-                    )
-
-
-                    Text(
-                        text = "Cardápios",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = AdminText
-                    )
-
-
-                    Spacer(
-                        modifier =
-                            Modifier.height(
-                                6.dp
-                            )
-                    )
-
-
-                    Text(
-                        text =
-                            "Escolha categorias, ajuste as bebidas de cada festa e defina o cardápio exibido.",
-
-                        fontSize = 15.sp,
-
-                        color =
-                            AdminTextSecondary
-                    )
-                }
-
-
-                Button(
-                    onClick = {
-
-                        cardapioEmEdicaoId =
-                            null
-
-                        mostrarFormulario =
-                            true
-                    },
-
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor =
-                                AdminDark,
-
-                            contentColor =
-                                AdminBackground
-                        ),
-
-                    shape =
-                        RoundedCornerShape(
-                            11.dp
+                OutlinedTextField(
+                    value = busca,
+                    onValueChange = { busca = it },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
+                    leadingIcon = {
+                        Icon(
+                            painter = painterResource(R.drawable.search),
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp)
                         )
-                ) {
+                    },
+                    label = { Text("Buscar cardápio") },
+                    placeholder = { Text("Nome do cardápio") },
+                    singleLine = true
+                )
 
-                    Text(
-                        text = "Novo cardápio",
-
-                        fontWeight =
-                            FontWeight.SemiBold
-                    )
-                }
-            }
-
-
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        26.dp
-                    )
-            )
-
-
-            OutlinedTextField(
-                value = busca,
-                onValueChange = { busca = it },
-                modifier = Modifier.fillMaxWidth(),
-                leadingIcon = { Icon(painterResource(R.drawable.search), null, Modifier.size(24.dp), tint = AdminGold) },
-                label = { Text("Buscar cardápio") },
-                placeholder = { Text("Nome do cardápio") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp)
-            )
-
-
-            Spacer(
-                modifier =
-                    Modifier.height(
-                        20.dp
-                    )
-            )
-
-
-            /*
-             * =================================================
-             * LISTA
-             * =================================================
-             */
-
-            when {
-
-                cardapios.isEmpty() -> {
-
-                    EstadoVazioCardapios(
-                        onCadastrar = {
-
-                            cardapioEmEdicaoId =
-                                null
-
-                            mostrarFormulario =
-                                true
-                        }
-                    )
-                }
-
-
-                cardapiosFiltrados.isEmpty() -> {
-
-                    Box(
-                        modifier =
-                            Modifier.fillMaxSize(),
-
-                        contentAlignment =
-                            Alignment.Center
-                    ) {
-
-                        Column(
-                            horizontalAlignment =
-                                Alignment.CenterHorizontally
-                        ) {
-
-                            Text(
-                                text =
-                                    "Nenhum cardápio encontrado",
-
-                                fontSize = 20.sp,
-
-                                fontWeight =
-                                    FontWeight.SemiBold,
-
-                                color =
-                                    AdminText
-                            )
-
-
-                            Spacer(
-                                modifier =
-                                    Modifier.height(
-                                        6.dp
-                                    )
-                            )
-
-
-                            Text(
-                                text =
-                                    "Tente pesquisar por outro nome.",
-
-                                color =
-                                    AdminTextSecondary
-                            )
-                        }
+                when {
+                    cardapios.isEmpty() -> {
+                        EstadoVazioCardapios(
+                            titulo = "Nenhum cardápio cadastrado",
+                            descricao = "Crie um cardápio para começar a organizar as categorias da festa.",
+                            onCadastrar = abrirCadastro
+                        )
                     }
-                }
 
+                    cardapiosFiltrados.isEmpty() -> {
+                        EstadoVazioCardapios(
+                            titulo = "Nenhum cardápio encontrado",
+                            descricao = "Tente pesquisar por outro nome.",
+                            onCadastrar = null
+                        )
+                    }
 
-                else -> {
-
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 300.dp),
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-
-                        items(
-                            items =
-                                cardapiosFiltrados,
-
-                            key = {
-                                    cardapio ->
-                                cardapio.id
-                            }
-                        ) { cardapio ->
-
-                            CardapioAdminCard(
-                                cardapio =
-                                    cardapio,
-
-                                onAtivar = {
-
-                                    viewModel
-                                        .ativarCardapio(
-                                            cardapio.id
-                                        )
-                                },
-
-                                onGerenciarBebidas = {
-
-                                    onGerenciarBebidas(
-                                        cardapio
-                                    )
-                                },
-
-                                onEditar = {
-
-                                    cardapioEmEdicaoId =
-                                        cardapio.id
-
-                                    mostrarFormulario =
-                                        true
-                                },
-
-                                onExcluir = {
-
-                                    if (!cardapio.fixo) {
-
-                                        cardapioParaExcluirId =
-                                            cardapio.id
+                    else -> {
+                        LazyVerticalGrid(
+                            columns = GridCells.Adaptive(minSize = 300.dp),
+                            modifier = Modifier.fillMaxSize(),
+                            // Espaço no fim da lista para o FAB não cobrir o último item.
+                            contentPadding = PaddingValues(bottom = 96.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            items(
+                                items = cardapiosFiltrados,
+                                key = { it.id },
+                                contentType = { "cardapio" }
+                            ) { cardapio ->
+                                CardapioAdminCard(
+                                    cardapio = cardapio,
+                                    onAtivar = { viewModel.ativarCardapio(cardapio.id) },
+                                    onGerenciarBebidas = { onGerenciarBebidas(cardapio) },
+                                    onEditar = {
+                                        cardapioEmEdicaoId = cardapio.id
+                                        mostrarFormulario = true
+                                    },
+                                    onExcluir = {
+                                        if (!cardapio.fixo) {
+                                            cardapioParaExcluirId = cardapio.id
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }
             }
         }
     }
-}
-
-
-    /*
-     * =====================================================
-     * FORMULÁRIO
-     * =====================================================
-     */
 
     if (mostrarFormulario) {
-
         FormularioCardapioDialog(
-            cardapio =
-                cardapioEmEdicao,
-
+            cardapio = cardapioEmEdicao,
             onCancelar = {
-
-                mostrarFormulario =
-                    false
-
-                cardapioEmEdicaoId =
-                    null
+                mostrarFormulario = false
+                cardapioEmEdicaoId = null
             },
-
             onSalvar = { nome ->
                 val cardapioAtual = cardapioEmEdicao
                 if (cardapioAtual == null) {
@@ -467,110 +214,44 @@ fun CardapiosAdminScreen(
                 } else {
                     viewModel.editarCardapio(cardapioAtual, nome)
                 }
-
-
-                mostrarFormulario =
-                    false
-
-                cardapioEmEdicaoId =
-                    null
+                mostrarFormulario = false
+                cardapioEmEdicaoId = null
             }
         )
     }
 
-
-    /*
-     * =====================================================
-     * EXCLUSÃO
-     * =====================================================
-     */
-
-    cardapioParaExcluir?.let {
-            cardapio ->
-
+    cardapioParaExcluir?.let { cardapio ->
         AlertDialog(
-            onDismissRequest = {
-
-                cardapioParaExcluirId =
-                    null
-            },
-
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false
-            ),
-
-            modifier = Modifier
-                .fillMaxWidth(0.90f)
-                .widthIn(max = 440.dp),
-
-            title = {
-
-                Text(
-                    text =
-                        "Excluir cardápio"
-                )
-            },
-
+            onDismissRequest = { cardapioParaExcluirId = null },
+            title = { Text("Excluir cardápio?") },
             text = {
-
                 Text(
-                    text =
-                        "Deseja realmente excluir \"${cardapio.nome}\"?\n\nAs bebidas não serão excluídas do catálogo. Apenas este cardápio será removido."
+                    "\"${cardapio.nome}\" será removido. As bebidas continuam no catálogo."
                 )
             },
-
             confirmButton = {
-
-                Button(
-                    onClick = {
-
-                        viewModel
-                            .excluirCardapio(
-                                cardapio
-                            )
-
-                        cardapioParaExcluirId =
-                            null
-                    },
-
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor =
-                                AdminRed,
-
-                            contentColor =
-                                Color.White
-                        )
-                ) {
-
-                    Text(
-                        text =
-                            "Excluir"
-                    )
-                }
-            },
-
-            dismissButton = {
-
                 TextButton(
                     onClick = {
-
-                        cardapioParaExcluirId =
-                            null
+                        viewModel.excluirCardapio(cardapio)
+                        cardapioParaExcluirId = null
                     }
                 ) {
-
-                    Text(
-                        text =
-                            "Cancelar"
-                    )
+                    Text("Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cardapioParaExcluirId = null }) {
+                    Text("Cancelar")
                 }
             }
         )
     }
 }
 
-
+/*
+ * O cardápio ativo usa um card preenchido (secondaryContainer) para se destacar;
+ * os demais usam card com contorno.
+ */
 @Composable
 private fun CardapioAdminCard(
     cardapio: CardapioEntity,
@@ -579,447 +260,190 @@ private fun CardapioAdminCard(
     onEditar: () -> Unit,
     onExcluir: () -> Unit
 ) {
-
-    val ativo =
-        cardapio.ativo
-
-    var menuAberto by remember {
-        mutableStateOf(false)
+    val conteudo: @Composable ColumnScope.() -> Unit = {
+        CardapioAdminCardConteudo(
+            cardapio = cardapio,
+            onAtivar = onAtivar,
+            onGerenciarBebidas = onGerenciarBebidas,
+            onEditar = onEditar,
+            onExcluir = onExcluir
+        )
     }
 
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 184.dp, max = 184.dp),
-
-        shape =
-            RoundedCornerShape(
-                16.dp
+    if (cardapio.ativo) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ),
-
-        colors =
-            CardDefaults.cardColors(
-                containerColor =
-                    if (ativo) {
-
-                        Color(
-                            0xFF101712
-                        )
-
-                    } else {
-
-                        AdminSurface
-                    }
-            ),
-
-        border =
-            BorderStroke(
-                width =
-                    if (ativo) {
-                        1.5.dp
-                    } else {
-                        1.dp
-                    },
-
-                color =
-                    if (ativo) {
-
-                        AdminGreen.copy(
-                            alpha = 0.55f
-                        )
-
-                    } else {
-
-                        AdminBorder
-                    }
-            )
-    ) {
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    20.dp
-                )
-        ) {
-
-            /*
-             * PRIMEIRA LINHA
-             */
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                Column(
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-
-                    Row(
-                        verticalAlignment =
-                            Alignment.CenterVertically
-                    ) {
-
-                        Text(
-                            text =
-                                cardapio.nome,
-
-                            fontSize = 20.sp,
-
-                            fontWeight =
-                                FontWeight.SemiBold,
-
-                            color =
-                                AdminText,
-
-                            maxLines =
-                                1,
-
-                            overflow =
-                                TextOverflow.Ellipsis
-                        )
-
-
-                        Spacer(
-                            modifier =
-                                Modifier.width(
-                                    10.dp
-                                )
-                        )
-
-
-                        if (cardapio.fixo) {
-
-                            BadgeCardapio(
-                                texto =
-                                    "FIXO",
-
-                                cor =
-                                    AdminGold
-                            )
-
-
-                            Spacer(
-                                modifier =
-                                    Modifier.width(
-                                        7.dp
-                                    )
-                            )
-                        }
-
-
-                        if (ativo) {
-
-                            BadgeCardapio(
-                                texto =
-                                    "ATIVO",
-
-                                cor =
-                                    AdminGreen
-                            )
-                        }
-                    }
-                }
-
-
-            }
-
-
-            Spacer(modifier = Modifier.weight(1f))
-
-
-            /*
-             * AÇÕES
-             */
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-
-                verticalAlignment =
-                    Alignment.CenterVertically
-            ) {
-
-                Button(
-                    onClick =
-                        onGerenciarBebidas,
-
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor =
-                                AdminDark,
-
-                            contentColor =
-                                AdminBackground
-                        ),
-
-                    shape =
-                        RoundedCornerShape(
-                            10.dp
-                        )
-                ) {
-
-                    Text(
-                        text =
-                            "Configurar categorias",
-
-                        fontWeight =
-                            FontWeight.SemiBold
-                    )
-                }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.width(
-                            9.dp
-                        )
-                )
-
-
-                /*
-                 * ATIVAR
-                 */
-                if (!ativo) {
-
-                    TextButton(
-                        onClick =
-                            onAtivar
-                    ) {
-
-                        Text(
-                            text =
-                                "Ativar",
-
-                            color =
-                                AdminGreen,
-
-                            fontWeight =
-                                FontWeight.SemiBold
-                        )
-                    }
-                }
-
-
-                Spacer(
-                    modifier =
-                        Modifier.weight(1f)
-                )
-
-
-                Box {
-                    IconButton(onClick = { menuAberto = true }) {
-                        Icon(painterResource(R.drawable.edit), "Opções do cardápio", Modifier.size(24.dp), tint = AdminGold)
-                    }
-
-
-                    DropdownMenu(
-                        expanded =
-                            menuAberto,
-
-                        onDismissRequest = {
-                            menuAberto = false
-                        }
-                    ) {
-
-                        DropdownMenuItem(
-                            text = {
-                                Text("Editar")
-                            },
-
-                            onClick = {
-                                menuAberto = false
-                                onEditar()
-                            }
-                        )
-
-
-                        if (!cardapio.fixo) {
-
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = "Excluir",
-                                        color = AdminRed
-                                    )
-                                },
-
-                                onClick = {
-                                    menuAberto = false
-                                    onExcluir()
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun BadgeCardapio(
-    texto: String,
-    cor: Color
-) {
-
-    Box(
-        modifier = Modifier
-            .background(
-                color =
-                    cor.copy(
-                        alpha =
-                            0.10f
-                    ),
-
-                shape =
-                    RoundedCornerShape(
-                        20.dp
-                    )
-            )
-            .padding(
-                horizontal =
-                    9.dp,
-
-                vertical =
-                    4.dp
-            )
-    ) {
-
-        Text(
-            text =
-                texto,
-
-            fontSize = 9.sp,
-
-            letterSpacing =
-                0.7.sp,
-
-            fontWeight =
-                FontWeight.Bold,
-
-            color =
-                cor
+            content = conteudo
+        )
+    } else {
+        OutlinedCard(
+            modifier = Modifier.fillMaxWidth(),
+            content = conteudo
         )
     }
 }
 
-
 @Composable
-private fun EstadoVazioCardapios(
-    onCadastrar: () -> Unit
+private fun CardapioAdminCardConteudo(
+    cardapio: CardapioEntity,
+    onAtivar: () -> Unit,
+    onGerenciarBebidas: () -> Unit,
+    onEditar: () -> Unit,
+    onExcluir: () -> Unit
 ) {
+    var menuAberto by remember { mutableStateOf(false) }
 
-    Box(
-        modifier =
-            Modifier.fillMaxSize(),
-
-        contentAlignment =
-            Alignment.Center
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, top = 16.dp, end = 4.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-
-        Card(
-            colors =
-                CardDefaults.cardColors(
-                    containerColor =
-                        AdminSurface
-                ),
-
-            shape =
-                RoundedCornerShape(
-                    18.dp
-                ),
-
-            border =
-                BorderStroke(
-                    width =
-                        1.dp,
-
-                    color =
-                        AdminBorder
-                )
-        ) {
-
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Column(
-                modifier =
-                    Modifier.padding(
-                        40.dp
-                    ),
-
-                horizontalAlignment =
-                    Alignment.CenterHorizontally
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-
                 Text(
-                    text =
-                        "Nenhum cardápio encontrado",
-
-                    fontSize = 21.sp,
-
-                    fontWeight =
-                        FontWeight.SemiBold,
-
-                    color =
-                        AdminText
+                    text = cardapio.nome,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                if (cardapio.fixo || cardapio.ativo) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (cardapio.ativo) {
+                            RotuloCardapio(
+                                texto = "Ativo",
+                                container = MaterialTheme.colorScheme.tertiaryContainer,
+                                conteudo = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                        if (cardapio.fixo) {
+                            RotuloCardapio(
+                                texto = "Fixo",
+                                container = MaterialTheme.colorScheme.primaryContainer,
+                                conteudo = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    }
+                }
+            }
 
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            7.dp
-                        )
-                )
-
-
-                Text(
-                    text =
-                        "Crie um cardápio para começar a organizar as categorias da festa.",
-
-                    fontSize = 14.sp,
-
-                    color =
-                        AdminTextSecondary
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            22.dp
-                        )
-                )
-
-
-                Button(
-                    onClick =
-                        onCadastrar,
-
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor =
-                                AdminDark,
-
-                            contentColor =
-                                AdminBackground
-                        )
-                ) {
-
-                    Text(
-                        text =
-                            "+ Criar cardápio"
+            Box {
+                IconButton(onClick = { menuAberto = true }) {
+                    Icon(
+                        painter = painterResource(R.drawable.edit),
+                        contentDescription = "Opções do cardápio",
+                        modifier = Modifier.size(24.dp)
                     )
+                }
+                DropdownMenu(
+                    expanded = menuAberto,
+                    onDismissRequest = { menuAberto = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Editar") },
+                        onClick = {
+                            menuAberto = false
+                            onEditar()
+                        }
+                    )
+                    if (!cardapio.fixo) {
+                        DropdownMenuItem(
+                            text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+                            onClick = {
+                                menuAberto = false
+                                onExcluir()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.padding(end = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilledTonalButton(onClick = onGerenciarBebidas) {
+                Text("Configurar categorias")
+            }
+            Spacer(Modifier.weight(1f))
+            if (!cardapio.ativo) {
+                TextButton(onClick = onAtivar) {
+                    Text("Ativar")
                 }
             }
         }
     }
 }
 
+/*
+ * Rótulo de status com cor tonal do tema.
+ */
+@Composable
+private fun RotuloCardapio(
+    texto: String,
+    container: Color,
+    conteudo: Color
+) {
+    Surface(
+        color = container,
+        contentColor = conteudo,
+        shape = MaterialTheme.shapes.small
+    ) {
+        Text(
+            text = texto,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+private fun EstadoVazioCardapios(
+    titulo: String,
+    descricao: String,
+    onCadastrar: (() -> Unit)?
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = titulo,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = descricao,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (onCadastrar != null) {
+                Button(
+                    onClick = onCadastrar,
+                    modifier = Modifier.padding(top = 16.dp)
+                ) {
+                    Text("Criar cardápio")
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun FormularioCardapioDialog(
@@ -1027,220 +451,60 @@ private fun FormularioCardapioDialog(
     onCancelar: () -> Unit,
     onSalvar: (nome: String) -> Unit
 ) {
-
-    var nome by rememberSaveable(
-        cardapio?.id
-    ) {
-
-        mutableStateOf(
-            cardapio?.nome ?: ""
-        )
-    }
-
-
-    val editando =
-        cardapio != null
-
+    var nome by rememberSaveable(cardapio?.id) { mutableStateOf(cardapio?.nome ?: "") }
+    val editando = cardapio != null
 
     AlertDialog(
-        onDismissRequest =
-            onCancelar,
-
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false
-        ),
-
+        onDismissRequest = onCancelar,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         modifier = Modifier
             .fillMaxWidth(0.92f)
             .widthIn(max = 560.dp)
             .imePadding(),
-
         title = {
-
-            Column {
-
-                Text(
-                    text =
-                        if (editando) {
-                            "Editar cardápio"
-                        } else {
-                            "Novo cardápio"
-                        },
-
-                    fontWeight =
-                        FontWeight.Bold
-                )
-
-
-                Spacer(
-                    modifier =
-                        Modifier.height(
-                            4.dp
-                        )
-                )
-
-
-                Text(
-                    text =
-                        if (cardapio?.fixo == true) {
-
-                            "Você está alterando as informações do cardápio fixo."
-
-                        } else if (editando) {
-
-                            "Atualize as informações deste cardápio."
-
-                        } else {
-
-                            "Crie um cardápio de categorias e bebidas para a festa."
-                        },
-
-                    fontSize = 13.sp,
-
-                    color =
-                        AdminTextSecondary
-                )
-            }
+            Text(if (editando) "Editar cardápio" else "Novo cardápio")
         },
-
         text = {
-
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(
-                        rememberScrollState()
-                    ),
-
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        15.dp
-                    )
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                Text(
+                    text = when {
+                        cardapio?.fixo == true -> "Você está alterando as informações do cardápio fixo."
+                        editando -> "Atualize as informações deste cardápio."
+                        else -> "Crie um cardápio de categorias e bebidas para a festa."
+                    }
+                )
 
                 OutlinedTextField(
-                    value =
-                        nome,
-
-                    onValueChange = {
-                        nome = it
+                    value = nome,
+                    onValueChange = { nome = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Nome do cardápio") },
+                    placeholder = { Text("Ex.: Casamento João e Maria") },
+                    supportingText = if (cardapio?.fixo == true) {
+                        { Text("O cardápio fixo faz parte da estrutura padrão do aplicativo e não pode ser excluído.") }
+                    } else {
+                        null
                     },
-
-                    modifier =
-                        Modifier.fillMaxWidth(),
-
-                    label = {
-
-                        Text(
-                            text =
-                                "Nome do cardápio"
-                        )
-                    },
-
-                    placeholder = {
-
-                        Text(
-                            text =
-                                "Ex.: Casamento João e Maria"
-                        )
-                    },
-
-                    singleLine =
-                        true
+                    singleLine = true
                 )
-
-
-                if (cardapio?.fixo == true) {
-
-                    Card(
-                        colors =
-                            CardDefaults.cardColors(
-                                containerColor =
-                                    AdminGold.copy(
-                                        alpha =
-                                            0.08f
-                                    )
-                            ),
-
-                        border =
-                            BorderStroke(
-                                width =
-                                    1.dp,
-
-                                color =
-                                    AdminGold.copy(
-                                        alpha =
-                                            0.25f
-                                    )
-                            )
-                    ) {
-
-                        Text(
-                            text =
-                                "O cardápio fixo faz parte da estrutura padrão do aplicativo e não pode ser excluído.",
-
-                            modifier =
-                                Modifier.padding(
-                                    14.dp
-                                ),
-
-                            fontSize =
-                                12.sp,
-
-                            lineHeight =
-                                18.sp,
-
-                            color =
-                                AdminTextSecondary
-                        )
-                    }
-                }
             }
         },
-
         confirmButton = {
-
-            Button(
-                onClick = {
-
-                    onSalvar(nome.trim())
-                },
-
-                enabled =
-                    nome.isNotBlank(),
-
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor =
-                            AdminDark,
-
-                        contentColor =
-                            AdminBackground
-                    )
+            TextButton(
+                onClick = { onSalvar(nome.trim()) },
+                enabled = nome.isNotBlank()
             ) {
-
-                Text(
-                    text =
-                        if (editando) {
-                            "Salvar alterações"
-                        } else {
-                            "Criar cardápio"
-                        }
-                )
+                Text(if (editando) "Salvar" else "Criar")
             }
         },
-
         dismissButton = {
-
-            TextButton(
-                onClick =
-                    onCancelar
-            ) {
-
-                Text(
-                    text =
-                        "Cancelar"
-                )
+            TextButton(onClick = onCancelar) {
+                Text("Cancelar")
             }
         }
     )

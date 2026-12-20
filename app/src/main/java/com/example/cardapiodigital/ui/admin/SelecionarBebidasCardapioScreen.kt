@@ -1,47 +1,43 @@
 package com.example.cardapiodigital.ui.admin
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,15 +54,7 @@ import coil3.compose.AsyncImage
 import com.example.cardapiodigital.R
 import com.example.cardapiodigital.data.entity.BebidaEntity
 import com.example.cardapiodigital.data.entity.CategoriaBebida
-import com.example.cardapiodigital.ui.theme.AppBlack
-import com.example.cardapiodigital.ui.theme.AppGold
 import com.example.cardapiodigital.ui.theme.AppMaxContentWidth
-import com.example.cardapiodigital.ui.theme.AppMuted
-import com.example.cardapiodigital.ui.theme.AppOutline
-import com.example.cardapiodigital.ui.theme.AppSuccess
-import com.example.cardapiodigital.ui.theme.AppSurface
-import com.example.cardapiodigital.ui.theme.AppSurfaceVariant
-import com.example.cardapiodigital.ui.theme.AppWhite
 import com.example.cardapiodigital.ui.theme.appPagePadding
 import com.example.cardapiodigital.viewmodel.CardapioViewModel
 import java.io.File
@@ -86,14 +76,22 @@ fun SelecionarBebidasCardapioScreen(
         viewModel.carregarConfiguracaoCardapio(cardapioId)
     }
 
-    val bebidasDasCategorias = bebidas.filter { it.categoria in categoriasSelecionadas }
-    val bebidasFiltradas = bebidasDasCategorias.filter {
-        busca.isBlank() ||
-            it.nome.contains(busca, ignoreCase = true) ||
-            it.descricao.contains(busca, ignoreCase = true)
+    // Cálculos derivados só são refeitos quando as entradas mudam.
+    val quantidadePorCategoria = remember(bebidas) {
+        bebidas.groupingBy { it.categoria }.eachCount()
     }
-    val quantidadeVisiveis = bebidasDasCategorias.count {
-        it.id !in bebidasExcluidas
+    val bebidasDasCategorias = remember(bebidas, categoriasSelecionadas) {
+        bebidas.filter { it.categoria in categoriasSelecionadas }
+    }
+    val bebidasFiltradas = remember(bebidasDasCategorias, busca) {
+        bebidasDasCategorias.filter {
+            busca.isBlank() ||
+                it.nome.contains(busca, ignoreCase = true) ||
+                it.descricao.contains(busca, ignoreCase = true)
+        }
+    }
+    val quantidadeVisiveis = remember(bebidasDasCategorias, bebidasExcluidas) {
+        bebidasDasCategorias.count { it.id !in bebidasExcluidas }
     }
 
     fun cancelar() {
@@ -102,36 +100,56 @@ fun SelecionarBebidasCardapioScreen(
     }
 
     Scaffold(
-        containerColor = AppBlack,
         topBar = {
             TopAppBar(
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AppBlack),
                 navigationIcon = {
                     IconButton(onClick = ::cancelar) {
-                        Icon(painterResource(R.drawable.arrow_back), "Voltar", Modifier.size(24.dp), tint = AppGold)
+                        Icon(
+                            painter = painterResource(R.drawable.arrow_back),
+                            contentDescription = "Voltar",
+                            modifier = Modifier.size(24.dp)
+                        )
                     }
                 },
                 title = {
-                    Text(
-                        text = "Montar cardápio",
-                        color = AppWhite,
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Column {
+                        Text("Montar cardápio")
+                        Text(
+                            text = nomeCardapio,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             )
         },
         bottomBar = {
-            BarraSalvarCardapio(
-                categoriasSelecionadas = categoriasSelecionadas.size,
-                bebidasVisiveis = quantidadeVisiveis,
-                onCancelar = ::cancelar,
-                onSalvar = {
-                    viewModel.salvarConfiguracaoCardapio(cardapioId) {
-                        viewModel.limparConfiguracaoCardapio()
-                        onVoltar()
-                    }
+            BottomAppBar {
+                Text(
+                    text = "${categoriasSelecionadas.size} categorias • $quantidadeVisiveis bebidas visíveis",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 16.dp),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                TextButton(onClick = ::cancelar) { Text("Cancelar") }
+                Button(
+                    onClick = {
+                        viewModel.salvarConfiguracaoCardapio(cardapioId) {
+                            viewModel.limparConfiguracaoCardapio()
+                            onVoltar()
+                        }
+                    },
+                    modifier = Modifier.padding(start = 8.dp, end = 16.dp)
+                ) {
+                    Text("Salvar")
                 }
-            )
+            }
         }
     ) { paddingValues ->
         BoxWithConstraints(
@@ -147,51 +165,32 @@ fun SelecionarBebidasCardapioScreen(
                     .align(Alignment.TopCenter),
                 contentPadding = PaddingValues(
                     horizontal = appPagePadding(maxWidth),
-                    vertical = 20.dp
+                    vertical = 16.dp
                 ),
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier
-                                .size(width = 3.dp, height = 76.dp)
-                                .background(AppGold)
-                        )
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(
-                                text = nomeCardapio,
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = AppWhite
-                            )
-                            Text(
-                                text = "Escolha categorias e ajuste as bebidas que serão mostradas.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AppWhite.copy(alpha = 0.68f)
-                            )
-                        }
-                    }
-                }
-
-                item(span = { GridItemSpan(maxLineSpan) }) {
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = TipoTexto) {
                     Text(
-                        text = "Categorias",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = AppGold
+                        text = "Escolha categorias e ajuste as bebidas que serão mostradas.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                items(CategoriaBebida.entries, key = { it.name }) { categoria ->
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = TipoTexto) {
+                    TituloSecao("Categorias")
+                }
+
+                items(
+                    CategoriaBebida.entries,
+                    key = { it.name },
+                    contentType = { TipoCategoria }
+                ) { categoria ->
                     CategoriaSelecaoCard(
                         categoria = categoria,
                         selecionada = categoria.name in categoriasSelecionadas,
-                        quantidadeBebidas = bebidas.count {
-                            it.categoria == categoria.name
-                        },
+                        quantidadeBebidas = quantidadePorCategoria[categoria.name] ?: 0,
                         onAlterarSelecao = {
                             viewModel.alterarSelecaoCategoria(
                                 categoria = categoria.name,
@@ -201,54 +200,61 @@ fun SelecionarBebidasCardapioScreen(
                     )
                 }
 
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        HorizontalDivider(color = AppOutline)
+                item(span = { GridItemSpan(maxLineSpan) }, contentType = TipoBusca) {
+                    Column(
+                        modifier = Modifier.padding(top = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        HorizontalDivider()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.Bottom
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
+                            TituloSecao("Bebidas selecionadas", Modifier.weight(1f))
                             Text(
-                                text = "Bebidas selecionadas",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = AppGold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = "${quantidadeVisiveis} de ${bebidasDasCategorias.size} visíveis",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = AppSuccess
+                                text = "$quantidadeVisiveis de ${bebidasDasCategorias.size} visíveis",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         OutlinedTextField(
                             value = busca,
                             onValueChange = { busca = it },
                             modifier = Modifier.fillMaxWidth(),
-                            leadingIcon = { Icon(painterResource(R.drawable.search), null, Modifier.size(24.dp), tint = AppGold) },
+                            leadingIcon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.search),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            },
                             label = { Text("Buscar bebida") },
                             placeholder = { Text("Nome ou descrição") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(8.dp)
+                            singleLine = true
                         )
                     }
                 }
 
                 if (categoriasSelecionadas.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item(span = { GridItemSpan(maxLineSpan) }, contentType = TipoTexto) {
                         EstadoVazioSelecao(
                             "Nenhuma categoria selecionada",
                             "Selecione uma categoria para configurar as bebidas desta festa."
                         )
                     }
                 } else if (bebidasFiltradas.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
+                    item(span = { GridItemSpan(maxLineSpan) }, contentType = TipoTexto) {
                         EstadoVazioSelecao(
                             "Nenhuma bebida encontrada",
                             "Ajuste a busca ou cadastre bebidas nas categorias escolhidas."
                         )
                     }
                 } else {
-                    items(bebidasFiltradas, key = { it.id }) { bebida ->
+                    items(
+                        bebidasFiltradas,
+                        key = { it.id },
+                        contentType = { TipoBebida }
+                    ) { bebida ->
                         val habilitada = bebida.id !in bebidasExcluidas
                         BebidaSelecaoCard(
                             bebida = bebida,
@@ -267,6 +273,63 @@ fun SelecionarBebidasCardapioScreen(
     }
 }
 
+private const val TipoTexto = "texto"
+private const val TipoBusca = "busca"
+private const val TipoCategoria = "categoria"
+private const val TipoBebida = "bebida"
+
+@Composable
+private fun TituloSecao(texto: String, modifier: Modifier = Modifier) {
+    Text(
+        text = texto,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = modifier
+    )
+}
+
+/*
+ * Item de lista com caixa de seleção; a linha inteira é clicável,
+ * como recomenda o Material 3.
+ */
+@Composable
+private fun ItemSelecionavel(
+    selecionado: Boolean,
+    onAlterar: () -> Unit,
+    headline: String,
+    supporting: String,
+    leading: (@Composable () -> Unit)? = null
+) {
+    OutlinedCard(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .toggleable(
+                value = selecionado,
+                role = Role.Checkbox,
+                onValueChange = { onAlterar() }
+            )
+    ) {
+        ListItem(
+            colors = ListItemDefaults.colors(
+                containerColor = if (selecionado) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surface
+                }
+            ),
+            leadingContent = leading,
+            headlineContent = {
+                Text(headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            },
+            supportingContent = { Text(supporting) },
+            trailingContent = {
+                Checkbox(checked = selecionado, onCheckedChange = null)
+            }
+        )
+    }
+}
+
 @Composable
 private fun CategoriaSelecaoCard(
     categoria: CategoriaBebida,
@@ -274,46 +337,12 @@ private fun CategoriaSelecaoCard(
     quantidadeBebidas: Int,
     onAlterarSelecao: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onAlterarSelecao),
-        colors = CardDefaults.cardColors(
-            containerColor = if (selecionada) AppSuccess.copy(alpha = 0.10f) else AppSurface
-        ),
-        border = BorderStroke(1.dp, if (selecionada) AppSuccess else AppOutline),
-        shape = RoundedCornerShape(10.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Checkbox(
-                checked = selecionada,
-                onCheckedChange = { onAlterarSelecao() }
-            )
-            Spacer(Modifier.width(9.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = categoria.titulo,
-                    color = AppWhite,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "${quantidadeBebidas} bebidas ativas",
-                    color = AppMuted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Text(
-                text = if (selecionada) "Incluída" else "Adicionar",
-                color = if (selecionada) AppSuccess else AppMuted,
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
-    }
+    ItemSelecionavel(
+        selecionado = selecionada,
+        onAlterar = onAlterarSelecao,
+        headline = categoria.titulo,
+        supporting = if (quantidadeBebidas == 1) "1 bebida ativa" else "$quantidadeBebidas bebidas ativas"
+    )
 }
 
 @Composable
@@ -322,152 +351,58 @@ private fun BebidaSelecaoCard(
     habilitadaNoCardapio: Boolean,
     onAlterarDisponibilidade: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onAlterarDisponibilidade),
-        colors = CardDefaults.cardColors(containerColor = AppSurface),
-        border = BorderStroke(1.dp, if (habilitadaNoCardapio) AppGold else AppOutline),
-        shape = RoundedCornerShape(10.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    ItemSelecionavel(
+        selecionado = habilitadaNoCardapio,
+        onAlterar = onAlterarDisponibilidade,
+        headline = bebida.nome,
+        supporting = CategoriaBebida.fromKey(bebida.categoria).titulo,
+        leading = {
             Box(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(AppSurfaceVariant),
+                    .size(56.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
-                val arquivo = bebida.imagemPath?.let(::File)
-                if (arquivo?.exists() == true) {
+                // Sem acesso ao disco na composição: a foto do Coil cobre o texto quando existe.
+                Text(
+                    text = "Sem foto",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                val caminho = bebida.imagemPath
+                if (!caminho.isNullOrBlank()) {
                     AsyncImage(
-                        model = arquivo,
+                        model = File(caminho),
                         contentDescription = bebida.nome,
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
                     )
-                } else {
-                    Text("Sem foto", style = MaterialTheme.typography.labelMedium, color = AppMuted)
                 }
             }
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = bebida.nome,
-                    color = AppWhite,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = CategoriaBebida.fromKey(bebida.categoria).titulo,
-                    color = AppMuted,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            Checkbox(
-                checked = habilitadaNoCardapio,
-                onCheckedChange = { onAlterarDisponibilidade() }
-            )
         }
-    }
+    )
 }
 
 @Composable
 private fun EstadoVazioSelecao(titulo: String, descricao: String) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = AppSurface),
-        border = BorderStroke(1.dp, AppOutline),
-        shape = RoundedCornerShape(10.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(titulo, color = AppGold, style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(6.dp))
-            Text(descricao, color = AppMuted, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun BarraSalvarCardapio(
-    categoriasSelecionadas: Int,
-    bebidasVisiveis: Int,
-    onCancelar: () -> Unit,
-    onSalvar: () -> Unit
-) {
-    BoxWithConstraints(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(AppSurface)
+            .padding(vertical = 32.dp, horizontal = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        val compact = maxWidth < 600.dp
-        if (compact) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "${categoriasSelecionadas} categorias • ${bebidasVisiveis} bebidas visíveis",
-                    color = AppWhite,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    OutlinedButton(onClick = onCancelar) { Text("Cancelar") }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = onSalvar,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AppGold,
-                            contentColor = AppBlack
-                        )
-                    ) {
-                        Text("Salvar")
-                    }
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .widthIn(max = AppMaxContentWidth)
-                    .fillMaxWidth()
-                    .align(Alignment.Center)
-                    .padding(horizontal = 28.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "${categoriasSelecionadas} categorias • ${bebidasVisiveis} bebidas visíveis",
-                    color = AppWhite,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedButton(onClick = onCancelar) { Text("Cancelar") }
-                Spacer(Modifier.width(8.dp))
-                Button(
-                    onClick = onSalvar,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AppGold,
-                        contentColor = AppBlack
-                    )
-                ) {
-                    Text("Salvar cardápio")
-                }
-            }
-        }
+        Text(
+            text = titulo,
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = descricao,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }

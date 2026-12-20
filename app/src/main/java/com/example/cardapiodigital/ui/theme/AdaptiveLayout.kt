@@ -16,9 +16,10 @@ fun appWindowSize(width: Dp): AppWindowSize = when {
 }
 
 fun appPagePadding(width: Dp): Dp = when (appWindowSize(width)) {
-    AppWindowSize.Compact -> 18.dp
-    AppWindowSize.Medium -> 28.dp
-    AppWindowSize.Expanded -> 44.dp
+    // Margens recomendadas pelo Material 3 para cada classe de janela.
+    AppWindowSize.Compact -> 16.dp
+    AppWindowSize.Medium -> 24.dp
+    AppWindowSize.Expanded -> 24.dp
 }
 
 val AppMaxContentWidth = 1320.dp

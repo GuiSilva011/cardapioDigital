@@ -2,9 +2,7 @@ package com.example.cardapiodigital.data.security
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -13,10 +11,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,24 +21,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.cardapiodigital.ui.theme.AppError
-import com.example.cardapiodigital.ui.theme.AppGold
-import com.example.cardapiodigital.ui.theme.AppOutline
-import com.example.cardapiodigital.ui.theme.AppSurface
-import com.example.cardapiodigital.ui.theme.AppWhite
 
-private val PinBackground = AppSurface
-private val PinGold = AppGold
-private val PinWhite = AppWhite
-private val PinBorder = AppOutline
-private val PinError = AppError
+/*
+ * Diálogos seguem o padrão Material 3: cores do tema,
+ * ações como botões de texto e erro exibido no próprio campo.
+ */
 
 @Composable
 fun AdminAccessDialog(
@@ -101,15 +88,6 @@ fun AdminAccessDialog(
             .widthIn(max = 480.dp)
             .imePadding(),
 
-        containerColor =
-            PinBackground,
-
-        titleContentColor =
-            PinGold,
-
-        textContentColor =
-            PinWhite,
-
         title = {
             Text(
                 text =
@@ -117,12 +95,7 @@ fun AdminAccessDialog(
                         "Acesso administrativo"
                     } else {
                         "Criar PIN administrativo"
-                    },
-
-                fontSize = 24.sp,
-
-                fontWeight =
-                    FontWeight.Bold
+                    }
             )
         },
 
@@ -132,7 +105,7 @@ fun AdminAccessDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement =
-                    Arrangement.spacedBy(14.dp)
+                    Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text =
@@ -140,13 +113,7 @@ fun AdminAccessDialog(
                             "Digite o PIN para abrir o painel."
                         } else {
                             "No primeiro acesso, crie um PIN de ${AdminPinStore.PIN_LENGTH} números. Ele ficará salvo somente neste tablet."
-                        },
-
-                    color =
-                        PinWhite,
-
-                    lineHeight =
-                        21.sp
+                        }
                 )
 
                 PinField(
@@ -161,6 +128,7 @@ fun AdminAccessDialog(
                         } else {
                             "Novo PIN"
                         },
+                    erro = if (pinConfigurado) mensagemErro else null,
                     imeAction =
                         if (pinConfigurado) {
                             ImeAction.Done
@@ -180,25 +148,18 @@ fun AdminAccessDialog(
                         },
                         label =
                             "Confirmar PIN",
+                        erro = mensagemErro,
                         imeAction =
                             ImeAction.Done,
                         onDone =
                             confirmar
                     )
                 }
-
-                mensagemErro?.let { mensagem ->
-                    Text(
-                        text = mensagem,
-                        color = PinError,
-                        fontSize = 13.sp
-                    )
-                }
             }
         },
 
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = confirmar,
 
                 enabled =
@@ -207,19 +168,7 @@ fun AdminAccessDialog(
                     } else {
                         pin.length == AdminPinStore.PIN_LENGTH &&
                                 confirmacaoPin.length == AdminPinStore.PIN_LENGTH
-                    },
-
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor =
-                            PinGold,
-                        contentColor =
-                            Color.Black,
-                        disabledContainerColor =
-                            PinGold.copy(alpha = 0.30f),
-                        disabledContentColor =
-                            Color.Black.copy(alpha = 0.55f)
-                    )
+                    }
             ) {
                 Text(
                     text =
@@ -227,10 +176,7 @@ fun AdminAccessDialog(
                             "Entrar"
                         } else {
                             "Criar e entrar"
-                        },
-
-                    fontWeight =
-                        FontWeight.SemiBold
+                        }
                 )
             }
         },
@@ -239,10 +185,7 @@ fun AdminAccessDialog(
             TextButton(
                 onClick = onDismiss
             ) {
-                Text(
-                    text = "Cancelar",
-                    color = PinWhite
-                )
+                Text("Cancelar")
             }
         }
     )
@@ -324,21 +267,8 @@ fun AlterarAdminPinDialog(
             .widthIn(max = 480.dp)
             .imePadding(),
 
-        containerColor =
-            PinBackground,
-
-        titleContentColor =
-            PinGold,
-
-        textContentColor =
-            PinWhite,
-
         title = {
-            Text(
-                text = "Alterar PIN",
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Text("Alterar PIN")
         },
 
         text = {
@@ -347,13 +277,11 @@ fun AlterarAdminPinDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement =
-                    Arrangement.spacedBy(14.dp)
+                    Arrangement.spacedBy(16.dp)
             ) {
                 Text(
                     text =
-                        "Confirme o PIN atual antes de cadastrar um novo.",
-
-                    color = PinWhite
+                        "Confirme o PIN atual antes de cadastrar um novo."
                 )
 
                 PinField(
@@ -383,43 +311,23 @@ fun AlterarAdminPinDialog(
                         mensagemErro = null
                     },
                     label = "Confirmar novo PIN",
+                    erro = mensagemErro,
                     imeAction = ImeAction.Done,
                     onDone = confirmar
                 )
-
-                mensagemErro?.let { mensagem ->
-                    Text(
-                        text = mensagem,
-                        color = PinError,
-                        fontSize = 13.sp
-                    )
-                }
             }
         },
 
         confirmButton = {
-            Button(
+            TextButton(
                 onClick = confirmar,
 
                 enabled =
                     pinAtual.length == AdminPinStore.PIN_LENGTH &&
                             novoPin.length == AdminPinStore.PIN_LENGTH &&
-                            confirmacaoPin.length == AdminPinStore.PIN_LENGTH,
-
-                colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = PinGold,
-                        contentColor = Color.Black,
-                        disabledContainerColor =
-                            PinGold.copy(alpha = 0.30f),
-                        disabledContentColor =
-                            Color.Black.copy(alpha = 0.55f)
-                    )
+                            confirmacaoPin.length == AdminPinStore.PIN_LENGTH
             ) {
-                Text(
-                    text = "Salvar novo PIN",
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text("Salvar novo PIN")
             }
         },
 
@@ -427,10 +335,7 @@ fun AlterarAdminPinDialog(
             TextButton(
                 onClick = onDismiss
             ) {
-                Text(
-                    text = "Cancelar",
-                    color = PinWhite
-                )
+                Text("Cancelar")
             }
         }
     )
@@ -442,6 +347,7 @@ private fun PinField(
     onValueChange: (String) -> Unit,
     label: String,
     imeAction: ImeAction,
+    erro: String? = null,
     onDone: () -> Unit = {}
 ) {
     OutlinedTextField(
@@ -467,6 +373,17 @@ private fun PinField(
 
         singleLine = true,
 
+        isError = erro != null,
+
+        supportingText = erro?.let { mensagem ->
+            {
+                Text(
+                    text = mensagem,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+
         visualTransformation =
             PasswordVisualTransformation(),
 
@@ -483,23 +400,6 @@ private fun PinField(
                 onDone = {
                     onDone()
                 }
-            ),
-
-        colors =
-            OutlinedTextFieldDefaults.colors(
-                focusedTextColor = PinWhite,
-                unfocusedTextColor = PinWhite,
-                cursorColor = PinGold,
-                focusedBorderColor = PinGold,
-                unfocusedBorderColor = PinBorder,
-                focusedLabelColor = PinGold,
-                unfocusedLabelColor =
-                    PinWhite.copy(alpha = 0.70f)
             )
-    )
-
-    Spacer(
-        modifier =
-            Modifier.height(1.dp)
     )
 }

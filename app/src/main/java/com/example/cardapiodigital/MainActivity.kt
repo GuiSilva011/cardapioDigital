@@ -5,10 +5,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,11 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +35,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -60,12 +57,6 @@ import com.example.cardapiodigital.ui.theme.appPagePadding
 import com.example.cardapiodigital.ui.theme.appWindowSize
 import com.example.cardapiodigital.viewmodel.BebidaViewModel
 import com.example.cardapiodigital.viewmodel.CardapioViewModel
-
-private val MenuBackground = Color(0xFF080705)
-private val MenuCard = Color(0xFF15120E)
-private val MenuGold = Color(0xFFD0A85C)
-private val MenuGoldSoft = Color(0xFF9A7E49)
-private val MenuWhite = Color(0xFFF7F2E8)
 
 
 class MainActivity : ComponentActivity() {
@@ -401,7 +392,7 @@ private fun TelaInicial(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MenuBackground)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         val windowSize = appWindowSize(maxWidth)
         val horizontalPadding = appPagePadding(maxWidth)
@@ -416,46 +407,36 @@ private fun TelaInicial(
                 .padding(
                     PaddingValues(
                         horizontal = horizontalPadding,
-                        vertical = if (useColumns) 40.dp else 26.dp
+                        vertical = if (useColumns) 40.dp else 24.dp
                     )
                 ),
             verticalArrangement = Arrangement.spacedBy(
-                if (useColumns) 38.dp else 28.dp
+                if (useColumns) 32.dp else 24.dp
             )
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(18.dp)
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = 4.dp, height = if (useColumns) 88.dp else 72.dp)
-                        .background(MenuGold)
+                Text(
+                    text = "Carta da casa",
+                    style = if (useColumns) {
+                        MaterialTheme.typography.displaySmall
+                    } else {
+                        MaterialTheme.typography.headlineLarge
+                    },
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Text(
-                        text = "Carta da casa",
-                        style = if (useColumns) {
-                            MaterialTheme.typography.displayMedium
-                        } else {
-                            MaterialTheme.typography.headlineLarge
-                        },
-                        color = MenuGold
-                    )
-                    Text(
-                        text = "Escolha entre apresentar o cardápio ou gerenciar o catálogo.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MenuWhite.copy(alpha = 0.78f)
-                    )
-                }
+                Text(
+                    text = "Escolha entre apresentar o cardápio ou gerenciar o catálogo.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             if (useColumns) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     OpcaoInicial(
@@ -477,7 +458,7 @@ private fun TelaInicial(
                 }
             } else {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     OpcaoInicial(
                         titulo = "Abrir o cardápio",
@@ -511,66 +492,72 @@ private fun OpcaoInicial(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
-    val container = if (principal) MenuGold else MenuCard
-    val titleColor = if (principal) MenuBackground else MenuGold
-    val bodyColor = if (principal) MenuBackground.copy(alpha = 0.76f) else MenuWhite.copy(alpha = 0.74f)
-
-    Card(
-        modifier = modifier
-            .heightIn(min = 260.dp, max = 260.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(
-            topStart = if (principal) 4.dp else 18.dp,
-            topEnd = 18.dp,
-            bottomEnd = 18.dp,
-            bottomStart = 18.dp
-        ),
-        colors = CardDefaults.cardColors(containerColor = container),
-        border = if (principal) {
-            null
-        } else {
-            BorderStroke(1.dp, MenuGoldSoft.copy(alpha = 0.55f))
-        }
-    ) {
+    val conteudo: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(26.dp),
+                .padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.Start
         ) {
             Box(
                 modifier = Modifier
-                    .size(84.dp)
+                    .size(72.dp)
                     .background(
                         color = if (principal) {
-                            MenuBackground.copy(alpha = 0.10f)
+                            MaterialTheme.colorScheme.primary
                         } else {
-                            MenuGold.copy(alpha = 0.10f)
+                            MaterialTheme.colorScheme.secondaryContainer
                         },
-                        shape = RoundedCornerShape(10.dp)
+                        shape = MaterialTheme.shapes.large
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(id = imagemRes),
                     contentDescription = null,
-                    modifier = Modifier.size(58.dp),
+                    modifier = Modifier.size(40.dp),
                     contentScale = ContentScale.Fit,
-                    colorFilter = ColorFilter.tint(titleColor)
+                    colorFilter = ColorFilter.tint(
+                        if (principal) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        }
+                    )
                 )
             }
             Text(
                 text = titulo,
-                style = MaterialTheme.typography.headlineMedium,
-                color = titleColor
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = descricao,
                 style = MaterialTheme.typography.bodyLarge,
-                color = bodyColor
+                color = if (principal) {
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
             )
         }
+    }
+
+    // Ação principal usa um card preenchido; a secundária, um card com contorno.
+    if (principal) {
+        Card(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 240.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        ) { conteudo() }
+    } else {
+        OutlinedCard(
+            onClick = onClick,
+            modifier = modifier.heightIn(min = 240.dp)
+        ) { conteudo() }
     }
 }
 

@@ -23,7 +23,7 @@ import org.json.JSONArray
         CardapioCategoriaEntity::class,
         CardapioBebidaExclusaoEntity::class
     ],
-    version = 3,
+    version = 5,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -111,12 +111,42 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private fun migracao2Para3(context: Context) = object : Migration(2, 3) {
+        /*
+         * Cadastra as bebidas iniciais somente se o catálogo estiver vazio,
+         * para nunca duplicar nem sobrescrever bebidas do usuário.
+         *
+         * 3 → 4: bancos criados na versão 3 antes de o arquivo
+         * bebidas_iniciais.json existir ficaram sem o catálogo inicial.
+         */
+        private fun migracaoCadastroInicial(
+            context: Context,
+            de: Int,
+            para: Int
+        ) = object : Migration(de, para) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 val catalogoVazio = db.query("SELECT 1 FROM bebidas LIMIT 1").use {
                     !it.moveToFirst()
                 }
                 if (catalogoVazio) cadastrarBebidasIniciais(context, db)
+            }
+        }
+
+        /*
+         * 4 → 5: as descrições passaram a ter um ingrediente por linha.
+         * Atualiza apenas as bebidas do catálogo inicial (mesmo nome e categoria)
+         * cuja descrição ainda está no formato antigo, em uma linha só.
+         */
+        private fun migracaoIngredientesEmLinhas(context: Context) = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                lerBebidasIniciais(context).forEach { bebida ->
+                    db.execSQL(
+                        """
+                        UPDATE bebidas SET descricao = ?
+                        WHERE nome = ? AND categoria = ? AND instr(descricao, char(10)) = 0
+                        """.trimIndent(),
+                        arrayOf<Any>(bebida.descricao, bebida.nome, bebida.categoria)
+                    )
+                }
             }
         }
 
@@ -126,39 +156,61 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
-        private fun cadastrarBebidasIniciais(context: Context, db: SupportSQLiteDatabase) {
+        private class BebidaInicial(
+            val nome: String,
+            val descricao: String,
+            val categoria: String
+        )
+
+        /*
+         * Lê o catálogo inicial de assets/bebidas_iniciais.json.
+         * Retorna lista vazia se o arquivo não existir ou for inválido.
+         */
+        private fun lerBebidasIniciais(context: Context): List<BebidaInicial> {
             val conteudo = try {
                 context.assets.open(ARQUIVO_BEBIDAS_INICIAIS)
                     .bufferedReader().use { it.readText() }
             } catch (e: java.io.IOException) {
                 android.util.Log.w("AppDatabase", "Asset $ARQUIVO_BEBIDAS_INICIAIS não encontrado", e)
-                return
+                return emptyList()
             }
             val bebidas = try {
                 JSONArray(conteudo)
             } catch (e: org.json.JSONException) {
                 android.util.Log.e("AppDatabase", "JSON inválido em $ARQUIVO_BEBIDAS_INICIAIS", e)
-                return
+                return emptyList()
             }
-            val cadastradas = mutableSetOf<Pair<String, String>>()
-            val criadoEm = System.currentTimeMillis()
+            val vistas = mutableSetOf<Pair<String, String>>()
 
-            for (indice in 0 until bebidas.length()) {
+            return (0 until bebidas.length()).mapNotNull { indice ->
                 val bebida = bebidas.getJSONObject(indice)
                 val nome = bebida.getString("nome").trim()
-                val descricao = bebida.optString("descricao").trim()
                 val categoria = CategoriaBebida.fromKey(
                     bebida.optString("categoria").trim()
                 ).name
 
-                if (nome.isBlank() || !cadastradas.add(categoria to nome.lowercase())) continue
+                if (nome.isBlank() || !vistas.add(categoria to nome.lowercase())) {
+                    null
+                } else {
+                    BebidaInicial(
+                        nome = nome,
+                        descricao = bebida.optString("descricao").trim(),
+                        categoria = categoria
+                    )
+                }
+            }
+        }
 
+        private fun cadastrarBebidasIniciais(context: Context, db: SupportSQLiteDatabase) {
+            val criadoEm = System.currentTimeMillis()
+
+            lerBebidasIniciais(context).forEach { bebida ->
                 db.execSQL(
                     """
                     INSERT INTO bebidas (nome, descricao, categoria, imagemPath, ativo, criadoEm)
                     VALUES (?, ?, ?, NULL, 1, ?)
                     """.trimIndent(),
-                    arrayOf<Any>(nome, descricao, categoria, criadoEm)
+                    arrayOf<Any>(bebida.nome, bebida.descricao, bebida.categoria, criadoEm)
                 )
             }
         }
@@ -170,7 +222,12 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "cardapio_database"
                 )
-                    .addMigrations(MIGRATION_1_2, migracao2Para3(context.applicationContext))
+                    .addMigrations(
+                        MIGRATION_1_2,
+                        migracaoCadastroInicial(context.applicationContext, 2, 3),
+                        migracaoCadastroInicial(context.applicationContext, 3, 4),
+                        migracaoIngredientesEmLinhas(context.applicationContext)
+                    )
                     .addCallback(cadastroInicialBebidas(context.applicationContext))
                     .build()
 

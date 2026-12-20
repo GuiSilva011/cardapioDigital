@@ -36,6 +36,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
 
+        private const val ARQUIVO_BEBIDAS_INICIAIS = "bebidas_iniciais.json"
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -125,9 +127,19 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         private fun cadastrarBebidasIniciais(context: Context, db: SupportSQLiteDatabase) {
-            val conteudo = context.assets.open("bebidas_iniciais.json")
-                .bufferedReader().use { it.readText() }
-            val bebidas = JSONArray(conteudo)
+            val conteudo = try {
+                context.assets.open(ARQUIVO_BEBIDAS_INICIAIS)
+                    .bufferedReader().use { it.readText() }
+            } catch (e: java.io.IOException) {
+                android.util.Log.w("AppDatabase", "Asset $ARQUIVO_BEBIDAS_INICIAIS não encontrado", e)
+                return
+            }
+            val bebidas = try {
+                JSONArray(conteudo)
+            } catch (e: org.json.JSONException) {
+                android.util.Log.e("AppDatabase", "JSON inválido em $ARQUIVO_BEBIDAS_INICIAIS", e)
+                return
+            }
             val cadastradas = mutableSetOf<Pair<String, String>>()
             val criadoEm = System.currentTimeMillis()
 
